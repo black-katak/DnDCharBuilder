@@ -5,10 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>D&D 5e Character Builder</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<meta name="theme-color" content="#18181b">
+<!-- Restyle "Modern Dark Fantasy" (dari desain Stitch): palet zinc digeser dari abu netral ke
+     charcoal kebiruan (anchor persis dari desain: bg #0b141c, kartu #141c24), amber #f59e0b &
+     emerald #10b981 DIPERTAHANKAN karena sudah sama persis dengan yang dipakai app ini.
+     Didefinisikan lewat tailwind.config (bukan ganti tiap class satu-satu) supaya SELURUH app
+     (index.html + js/*.js) otomatis ikut berubah tanpa menyentuh logic yang sudah teruji. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          zinc: {
+            50: "#eef3f5", 100: "#e1e9ec", 200: "#c7d4da", 300: "#a3b6c0",
+            400: "#7f95a2", 500: "#647a8a", 600: "#4a5f6f", 700: "#324351",
+            800: "#141c24", 900: "#0b141c", 950: "#060b0f"
+          }
+        },
+        fontFamily: { sans: ["Space Grotesk", "Segoe UI", "system-ui", "sans-serif"] }
+      }
+    }
+  };
+</script>
+<meta name="theme-color" content="#0b141c">
 <style>
   :root { color-scheme: dark; }
-  body { font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif; }
   .step-panel { display: none; }
   .step-panel.active { display: block; animation: panel-in .18s ease-out; }
   @keyframes panel-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -16,10 +40,10 @@
 
   /* Navigasi langkah: aktif = amber (warna tema), lengkap = hijau, badge = jumlah yang belum diisi */
   .tab-btn { position: relative; white-space: nowrap; }
-  .tab-btn.active { background-color: #f59e0b; color: #18181b; border-color: #f59e0b; }
+  .tab-btn.active { background-color: #f59e0b; color: #060b0f; border-color: #f59e0b; }
   .tab-btn.done:not(.active) { border-color: #15803d; color: #4ade80; }
   .tab-badge { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9999px;
-    background: #d97706; color: #18181b; font-size: 10px; font-weight: 800; line-height: 18px; text-align: center; }
+    background: #d97706; color: #060b0f; font-size: 10px; font-weight: 800; line-height: 18px; text-align: center; }
   /* Tepi strip tab memudar -> tanda masih ada tab lain yang bisa di-scroll */
   #step-tabs { -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
     mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
@@ -27,9 +51,9 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
 
   ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-thumb { background: #52525b; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb { background: #4a5f6f; border-radius: 4px; }
   .checkbox-scroll { max-height: 18rem; overflow-y: auto; }
-  table.entry-table th, table.entry-table td { border: 1px solid #3f3f46; }
+  table.entry-table th, table.entry-table td { border: 1px solid #324351; }
 
   /* Kontrol form: status terkunci & fokus keyboard yang jelas */
   select:disabled, input:disabled, textarea:disabled { opacity: .55; cursor: not-allowed; }
@@ -38,7 +62,7 @@
   /* <details> dengan panah kustom */
   summary.chev { list-style: none; }
   summary.chev::-webkit-details-marker { display: none; }
-  summary.chev::before { content: "▸"; display: inline-block; margin-right: .35rem; color: #a1a1aa; transition: transform .15s; }
+  summary.chev::before { content: "▸"; display: inline-block; margin-right: .35rem; color: #7f95a2; transition: transform .15s; }
   details[open] > summary.chev::before { transform: rotate(90deg); }
   details.feat-desc:has(#feat-hint:empty) { display: none; }
 
@@ -49,7 +73,7 @@
     cursor: help; text-transform: none; letter-spacing: 0; }
   .tip-i:hover, .tip-i:focus-visible { background: rgba(245, 158, 11, .3); }
   #tip { position: fixed; z-index: 60; max-width: min(22rem, calc(100vw - 16px)); padding: .55rem .75rem;
-    background: #27272a; color: #f4f4f5; border: 1px solid #f59e0b; border-radius: .5rem;
+    background: #141c24; color: #e1e9ec; border: 1px solid #f59e0b; border-radius: .5rem;
     font-size: .78rem; line-height: 1.45; white-space: pre-line; box-shadow: 0 10px 25px rgba(0, 0, 0, .55); pointer-events: none; }
 </style>
 </head>
