@@ -5,39 +5,86 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>D&D 5e Character Builder</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<meta name="theme-color" content="#18181b">
 <style>
+  :root { color-scheme: dark; }
   body { font-family: 'Segoe UI', system-ui, sans-serif; }
   .step-panel { display: none; }
-  .step-panel.active { display: block; }
-  .tab-btn.active { background-color: #b91c1c; color: #fff; border-color: #b91c1c; }
-  .tab-btn.completed:not(.active) { border-color: #16a34a; color: #16a34a; }
+  .step-panel.active { display: block; animation: panel-in .18s ease-out; }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .step-panel.active { animation: none; } }
+
+  /* Navigasi langkah: aktif = amber (warna tema), lengkap = hijau, badge = jumlah yang belum diisi */
+  .tab-btn { position: relative; white-space: nowrap; }
+  .tab-btn.active { background-color: #f59e0b; color: #18181b; border-color: #f59e0b; }
+  .tab-btn.done:not(.active) { border-color: #15803d; color: #4ade80; }
+  .tab-badge { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9999px;
+    background: #d97706; color: #18181b; font-size: 10px; font-weight: 800; line-height: 18px; text-align: center; }
+  /* Tepi strip tab memudar -> tanda masih ada tab lain yang bisa di-scroll */
+  #step-tabs { -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-thumb { background: #52525b; border-radius: 4px; }
-  .checkbox-scroll { max-height: 13rem; overflow-y: auto; }
+  .checkbox-scroll { max-height: 18rem; overflow-y: auto; }
   table.entry-table th, table.entry-table td { border: 1px solid #3f3f46; }
+
+  /* Kontrol form: status terkunci & fokus keyboard yang jelas */
+  select:disabled, input:disabled, textarea:disabled { opacity: .55; cursor: not-allowed; }
+  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
+
+  /* <details> dengan panah kustom */
+  summary.chev { list-style: none; }
+  summary.chev::-webkit-details-marker { display: none; }
+  summary.chev::before { content: "▸"; display: inline-block; margin-right: .35rem; color: #a1a1aa; transition: transform .15s; }
+  details[open] > summary.chev::before { transform: rotate(90deg); }
+  details.feat-desc:has(#feat-hint:empty) { display: none; }
+
+  /* Penjelasan istilah (ⓘ) untuk pemula: tooltip muncul saat hover, fokus keyboard, atau tap */
+  .tip-i { display: inline-flex; align-items: center; justify-content: center; width: 1.05rem; height: 1.05rem;
+    margin-left: .3rem; border-radius: 9999px; font-size: .68rem; font-weight: 700; line-height: 1; vertical-align: middle;
+    color: #fbbf24; background: rgba(245, 158, 11, .12); border: 1px solid rgba(245, 158, 11, .45);
+    cursor: help; text-transform: none; letter-spacing: 0; }
+  .tip-i:hover, .tip-i:focus-visible { background: rgba(245, 158, 11, .3); }
+  #tip { position: fixed; z-index: 60; max-width: min(22rem, calc(100vw - 16px)); padding: .55rem .75rem;
+    background: #27272a; color: #f4f4f5; border: 1px solid #f59e0b; border-radius: .5rem;
+    font-size: .78rem; line-height: 1.45; white-space: pre-line; box-shadow: 0 10px 25px rgba(0, 0, 0, .55); pointer-events: none; }
 </style>
 </head>
 <body class="bg-zinc-900 text-zinc-100 min-h-screen">
 
 <div class="max-w-5xl mx-auto px-4 py-6">
 
-  <!-- Header + Navigasi utama (PREV / NEXT / P1 / P2 / P3 / Summary) -->
-  <header class="mb-6">
-    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-amber-500">⚔ D&amp;D 5e Character Builder</h1>
-    <p class="text-zinc-400 mt-1 text-sm">SPA gaya AideDD — data Race/Class/Background/Feat/Item ditarik langsung dari 5e.tools (fetch real-time).</p>
-
-    <nav class="flex flex-wrap items-center gap-2 mt-4 bg-zinc-800/60 border border-zinc-700 rounded-xl p-2">
-      <button type="button" id="btn-prev" onclick="prevStep()"
-        class="px-4 py-2 rounded-lg font-semibold bg-zinc-700 hover:bg-zinc-600 disabled:opacity-40 disabled:cursor-not-allowed transition text-sm">◀ PREV</button>
-      <button type="button" id="btn-next" onclick="nextStep()"
-        class="px-4 py-2 rounded-lg font-semibold bg-zinc-700 hover:bg-zinc-600 disabled:opacity-40 disabled:cursor-not-allowed transition text-sm">NEXT ▶</button>
-      <span class="flex-1"></span>
-      <button type="button" class="tab-btn px-4 py-2 rounded-lg font-semibold border-2 border-zinc-700 bg-zinc-800 hover:border-amber-500 transition text-sm" data-step="1" onclick="goToStep(1)">P 1</button>
-      <button type="button" class="tab-btn px-4 py-2 rounded-lg font-semibold border-2 border-zinc-700 bg-zinc-800 hover:border-amber-500 transition text-sm" data-step="2" onclick="goToStep(2)">P 2</button>
-      <button type="button" class="tab-btn px-4 py-2 rounded-lg font-semibold border-2 border-zinc-700 bg-zinc-800 hover:border-amber-500 transition text-sm" data-step="3" onclick="goToStep(3)">P 3</button>
-      <button type="button" class="tab-btn px-4 py-2 rounded-lg font-semibold border-2 border-zinc-700 bg-zinc-800 hover:border-amber-500 transition text-sm" data-step="4" onclick="goToStep(4)">Summary</button>
-    </nav>
+  <!-- Header -->
+  <header class="mb-3">
+    <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-amber-500">⚔ D&amp;D 5e Character Builder</h1>
+    <p class="text-zinc-400 mt-1 text-xs sm:text-sm">Buat karakter aturan 2024 langkah demi langkah — data resmi dari 5e.tools, sesuai daftar buku DM.</p>
   </header>
+
+  <!-- Navigasi langkah (PREV / P1..Summary / NEXT) — menempel di atas saat halaman di-scroll.
+       Badge angka pada tab = jumlah pilihan wajib yang belum diisi (lihat getStepStatus()). -->
+  <nav id="step-nav" aria-label="Langkah pembuatan karakter"
+    class="sticky top-0 z-30 -mx-4 px-4 py-1.5 mb-5 bg-zinc-900/95 backdrop-blur border-b border-zinc-800">
+    <div class="flex items-center gap-2">
+      <button type="button" id="btn-prev" onclick="prevStep()" aria-label="Langkah sebelumnya"
+        class="shrink-0 px-3 sm:px-4 py-2 min-h-11 rounded-lg font-semibold bg-zinc-700 hover:bg-zinc-600 disabled:opacity-40 disabled:cursor-not-allowed transition text-sm">◀<span class="hidden sm:inline"> PREV</span></button>
+      <div id="step-tabs" class="flex-1 min-w-0 overflow-x-auto no-scrollbar">
+        <div class="flex gap-2 w-max mx-auto px-2 py-2">
+          <button type="button" class="tab-btn px-3 py-2 min-h-11 rounded-lg font-semibold border-2 border-zinc-700 bg-zinc-800 hover:border-amber-500 transition text-sm" data-step="1" onclick="goToStep(1)">P 1 · Basics<span class="tab-badge" hidden></span></button>
+          <button type="button" class="tab-btn px-3 py-2 min-h-11 rounded-lg font-semibold border-2 border-zinc-700 bg-zinc-800 hover:border-amber-500 transition text-sm" data-step="2" onclick="goToStep(2)">P 2 · Stats<span class="tab-badge" hidden></span></button>
+          <button type="button" class="tab-btn px-3 py-2 min-h-11 rounded-lg font-semibold border-2 border-zinc-700 bg-zinc-800 hover:border-amber-500 transition text-sm" data-step="3" onclick="goToStep(3)">P 3 · Skills<span class="tab-badge" hidden></span></button>
+          <button type="button" class="tab-btn px-3 py-2 min-h-11 rounded-lg font-semibold border-2 border-zinc-700 bg-zinc-800 hover:border-amber-500 transition text-sm" data-step="4" onclick="goToStep(4)">P 4 · Level<span class="tab-badge" hidden></span></button>
+          <button type="button" class="tab-btn px-3 py-2 min-h-11 rounded-lg font-semibold border-2 border-zinc-700 bg-zinc-800 hover:border-amber-500 transition text-sm" data-step="5" onclick="goToStep(5)">P 5 · Equip<span class="tab-badge" hidden></span></button>
+          <button type="button" class="tab-btn px-3 py-2 min-h-11 rounded-lg font-semibold border-2 border-zinc-700 bg-zinc-800 hover:border-amber-500 transition text-sm" data-step="6" onclick="goToStep(6)">P 6 · Spells<span class="tab-badge" hidden></span></button>
+          <button type="button" class="tab-btn px-3 py-2 min-h-11 rounded-lg font-semibold border-2 border-zinc-700 bg-zinc-800 hover:border-amber-500 transition text-sm" data-step="7" onclick="goToStep(7)">Summary<span class="tab-badge" hidden></span></button>
+        </div>
+      </div>
+      <button type="button" id="btn-next" onclick="nextStep()" aria-label="Langkah berikutnya"
+        class="shrink-0 px-3 sm:px-4 py-2 min-h-11 rounded-lg font-semibold bg-amber-600 hover:bg-amber-500 text-zinc-950 disabled:opacity-40 disabled:cursor-not-allowed transition text-sm"><span class="hidden sm:inline">NEXT </span>▶</button>
+    </div>
+  </nav>
 
   <!-- Main Card -->
   <main class="bg-zinc-800/60 border border-zinc-700 rounded-xl p-5 sm:p-8 shadow-xl min-h-[480px]">
@@ -45,7 +92,13 @@
     <!-- ============================== P1: BASICS ============================== -->
     <section class="step-panel active" id="panel-1">
       <h2 class="text-xl font-bold text-amber-400 mb-1">P 1 · Basics</h2>
-      <p class="text-zinc-400 text-sm mb-6">Identitas dasar karaktermu.</p>
+      <p class="text-zinc-400 text-sm mb-4">Identitas dasar karaktermu.</p>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 mb-6 text-sm bg-sky-950/30 border border-sky-900/60 rounded-lg px-3 py-2">
+        <span class="text-zinc-400">Punya file karakter hasil EXPORT?</span>
+        <button type="button" onclick="openImportDialog()"
+          class="px-3 py-1.5 rounded-lg font-semibold bg-sky-700 hover:bg-sky-600 transition">⬆ IMPORT JSON</button>
+        <span class="import-status text-xs"></span>
+      </div>
 
       <div class="grid sm:grid-cols-2 gap-5">
         <div class="sm:col-span-2">
@@ -55,37 +108,57 @@
             oninput="characterState.identity.name = this.value; refreshAll();">
         </div>
 
-        <div>
+        <div class="min-w-0">
           <label class="block text-sm font-semibold mb-1" for="input-class">Class</label>
-          <div class="flex gap-2">
-            <select id="input-class"
-              class="flex-1 min-w-0 bg-zinc-900 border border-zinc-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"
-              onchange="onClassChange(this.value)">
-              <option value="">-- Pilih Class --</option>
-            </select>
+          <select id="input-class"
+            class="w-full bg-zinc-900 border border-zinc-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            onchange="onClassChange(this.value)">
+            <option value="">-- Pilih Class --</option>
+          </select>
+          <p id="class-hint" class="text-xs text-zinc-500 mt-1 whitespace-pre-line leading-relaxed"></p>
+          <div class="flex items-center gap-2 mt-3">
+            <label for="input-level" class="text-sm font-semibold mr-1">Level</label>
+            <button type="button" id="btn-level-down" onclick="levelDown()" title="Turunkan level" aria-label="Turunkan level"
+              class="w-9 h-9 shrink-0 rounded-lg bg-zinc-700 hover:bg-red-600 text-base font-bold disabled:opacity-40">−</button>
             <input type="number" id="input-level" min="1" max="20" value="1"
               title="Level Karakter (1-20)"
-              class="w-20 text-center bg-zinc-900 border border-zinc-600 rounded-lg px-2 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              class="w-14 h-9 shrink-0 text-center bg-zinc-900 border border-zinc-600 rounded-lg px-1 focus:outline-none focus:ring-2 focus:ring-amber-500"
               oninput="onLevelChange(this.value)">
+            <button type="button" id="btn-level-up" onclick="levelUp()" title="Naik level (buka pilihan level baru)"
+              class="flex-1 min-w-0 h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-bold whitespace-nowrap disabled:opacity-40">⬆ LEVEL UP</button>
           </div>
-          <p id="class-load-status" class="text-xs text-zinc-600 mt-1 italic"></p>
-          <p id="class-hint" class="text-xs text-zinc-500 mt-1"></p>
-          <select id="input-subclass"
-            class="w-full mt-2 bg-zinc-900 border border-zinc-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-            onchange="characterState.subclass = this.value; refreshAll();">
-            <option value="">-- Subclass (opsional) --</option>
-          </select>
+          <p id="level-up-notice" class="text-xs text-emerald-400 mt-1"></p>
+          <p class="text-[11px] text-zinc-500 mt-1">Subclass dipilih di <strong>P 4 · Level</strong> — muncul otomatis begitu karakter mencapai Level 3.</p>
         </div>
 
-        <div>
+        <div class="min-w-0">
           <label class="block text-sm font-semibold mb-1" for="raceSelect">Species (Race)</label>
           <select id="raceSelect"
             class="w-full bg-zinc-900 border border-zinc-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"
             onchange="onRaceChange(this.value)">
             <option value="">-- Pilih Species --</option>
           </select>
-          <p id="race-load-status" class="text-xs text-zinc-600 mt-1 italic"></p>
-          <p id="race-bonus-hint" class="text-xs text-zinc-500 mt-1"></p>
+          <p id="race-bonus-hint" class="text-xs text-zinc-500 mt-1 whitespace-pre-line leading-relaxed"></p>
+          <div id="species-variant-wrap" hidden class="mt-2">
+            <label class="block text-xs font-semibold mb-1" id="species-variant-label" for="input-species-variant">Sub-Species</label>
+            <select id="input-species-variant"
+              class="w-full bg-zinc-900 border border-zinc-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+              onchange="onSpeciesVariantChange(this.value)">
+              <option value="">-- Pilih --</option>
+            </select>
+            <p id="species-variant-warning" class="text-xs text-amber-400 mt-1"></p>
+            <p id="input-species-variant-hint" class="select-hint text-[11px] text-zinc-400 leading-snug"></p>
+          </div>
+          <div id="species-size-wrap" hidden class="mt-2">
+            <label class="block text-xs font-semibold mb-1" for="input-species-size">Size</label>
+            <select id="input-species-size"
+              class="w-full bg-zinc-900 border border-zinc-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+              onchange="onSpeciesSizeChange(this.value)">
+              <option value="">-- Pilih --</option>
+            </select>
+            <p id="species-size-warning" class="text-xs text-amber-400 mt-1"></p>
+            <p id="input-species-size-hint" class="select-hint text-[11px] text-zinc-400 leading-snug"></p>
+          </div>
         </div>
 
         <div>
@@ -95,7 +168,6 @@
             onchange="onBackgroundChange(this.value)">
             <option value="">-- Pilih Background --</option>
           </select>
-          <p id="bg-load-status" class="text-xs text-zinc-600 mt-1 italic"></p>
           <p id="bg-hint" class="text-xs text-zinc-500 mt-1"></p>
         </div>
 
@@ -113,6 +185,8 @@
               <option value="">-- Bahasa 2 --</option>
             </select>
           </div>
+          <p id="input-language-1-hint" class="select-hint text-[11px] text-zinc-400 mt-1 leading-snug"></p>
+          <p id="input-language-2-hint" class="select-hint text-[11px] text-zinc-400 leading-snug"></p>
         </div>
 
         <div>
@@ -122,6 +196,7 @@
             onchange="characterState.identity.alignment = this.value; refreshAll();">
             <option value="">-- Pilih Alignment --</option>
           </select>
+          <p id="input-alignment-hint" class="select-hint text-[11px] text-zinc-400 mt-1 leading-snug"></p>
         </div>
       </div>
     </section>
@@ -131,10 +206,14 @@
       <h2 class="text-xl font-bold text-amber-400 mb-1">P 2 · Stats &amp; HP</h2>
       <p class="text-zinc-400 text-sm mb-4">Point Buy System &mdash; total 27 poin. Skor dasar 8, maksimum 15.</p>
 
-      <div class="flex items-center justify-between bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 mb-4">
-        <span class="font-semibold text-sm">Poin Tersisa</span>
-        <span id="points-remaining" class="text-2xl font-extrabold text-amber-400">27</span>
-        <span class="text-zinc-500 text-sm">/ 27</span>
+      <div class="bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 mb-4">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-sm">Poin Tersisa</span>
+          <span><span id="points-remaining" class="text-2xl font-extrabold text-amber-400">27</span> <span class="text-zinc-500 text-sm">/ 27</span></span>
+        </div>
+        <div class="mt-2 h-1.5 bg-zinc-800 rounded-full overflow-hidden" aria-hidden="true">
+          <div id="points-bar" class="h-full bg-amber-500 rounded-full transition-all duration-200" style="width: 0%"></div>
+        </div>
       </div>
 
       <div class="overflow-x-auto">
@@ -142,9 +221,9 @@
           <thead>
             <tr class="border-b border-zinc-600 text-zinc-500 text-xs uppercase">
               <th class="text-left py-2">Atribut</th>
-              <th class="py-2">Dice (+/-)</th>
+              <th class="py-2">Skor (Point Buy)</th>
               <th class="py-2">Bonus</th>
-              <th class="py-2">Total</th>
+              <th class="py-2">Total (Mod)</th>
             </tr>
           </thead>
           <tbody id="ability-table-body"></tbody>
@@ -177,58 +256,131 @@
             </tfoot>
           </table>
         </div>
+        <p id="hp-bonus-note" class="text-xs text-emerald-400 mt-2"></p>
       </div>
     </section>
 
-    <!-- ============================== P3: CHOICES & EQUIPMENT ============================== -->
+    <!-- ============================== P3: SKILLS ============================== -->
     <section class="step-panel" id="panel-3">
-      <h2 class="text-xl font-bold text-amber-400 mb-1">P 3 · Choices &amp; Equipment</h2>
-      <p class="text-zinc-400 text-sm mb-6">Skill, Feat, Armor, dan Weapon — dropdown/daftar terisi dinamis sesuai Class &amp; Species pilihanmu.</p>
+      <h2 class="text-xl font-bold text-amber-400 mb-1">P 3 · Skills</h2>
+      <p class="text-zinc-400 text-sm mb-6">Tiap sumber (Class / Species / Background) punya slot skill sendiri. Skill yang sudah diambil otomatis tidak bisa dipilih dua kali.</p>
 
-      <div class="grid sm:grid-cols-2 gap-6">
+      <div class="grid sm:grid-cols-3 gap-5 mb-6">
         <div>
-          <p class="text-sm font-semibold mb-1">Class Skills <span id="class-skills-count" class="text-xs text-zinc-500"></span></p>
-          <div id="class-skills-group" class="checkbox-scroll grid grid-cols-2 gap-1.5 bg-zinc-900 border border-zinc-700 rounded-lg p-2">
-            <p class="text-xs text-zinc-500 italic col-span-2">Pilih Class dulu di P1.</p>
+          <p class="text-sm font-semibold mb-2">Class Skills <span id="class-skills-count" class="text-xs text-zinc-500"></span></p>
+          <div id="class-skills-slots" class="space-y-2">
+            <p class="text-xs text-zinc-500 italic">Pilih Class dulu di P1.</p>
           </div>
         </div>
 
         <div>
-          <p class="text-sm font-semibold mb-1">Species Skills <span id="species-skills-count" class="text-xs text-zinc-500"></span></p>
-          <div id="species-skills-group" class="checkbox-scroll grid grid-cols-2 gap-1.5 bg-zinc-900 border border-zinc-700 rounded-lg p-2">
-            <p class="text-xs text-zinc-500 italic col-span-2">Pilih Species dulu di P1.</p>
+          <p class="text-sm font-semibold mb-2">Species Skills <span id="species-skills-count" class="text-xs text-zinc-500"></span></p>
+          <div id="species-skills-slots" class="space-y-2">
+            <p class="text-xs text-zinc-500 italic">Pilih Species dulu di P1.</p>
           </div>
         </div>
 
         <div>
-          <label class="block text-sm font-semibold mb-1" for="select-species-feat">Species Feat (opsional)</label>
+          <p class="text-sm font-semibold mb-2">Background Skills <span class="text-xs text-zinc-500">(otomatis)</span></p>
+          <div id="background-skills-slots" class="space-y-2">
+            <p class="text-xs text-zinc-500 italic">Pilih Background dulu di P1.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4">
+        <div class="flex items-center justify-between mb-3">
+          <p class="font-bold">Skill Check Bonus</p>
+          <p class="text-xs text-zinc-500">Proficiency Bonus: <span id="skills-pb" class="font-bold text-amber-400">+2</span></p>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-x-6 gap-y-1" id="skills-table"></div>
+        <p class="text-xs text-zinc-500 mt-3">
+          ✔ = proficient (bonus = modifier ability + proficiency bonus). Skill tanpa tanda cuma pakai modifier ability saja.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================== P4: LEVEL & CHOICES ============================== -->
+    <section class="step-panel" id="panel-4">
+      <h2 class="text-xl font-bold text-amber-400 mb-1">P 4 · Level &amp; Choices</h2>
+      <p class="text-zinc-400 text-sm mb-6">Setiap level punya slot pilihannya sendiri. Naikkan level di P1 (tombol <strong>LEVEL UP</strong>), lalu selesaikan pilihan yang muncul di sini.</p>
+
+      <div class="grid sm:grid-cols-2 gap-6 mb-6">
+        <div>
+          <label class="block text-sm font-semibold mb-1" for="select-species-feat">Species Feat <span class="text-xs text-zinc-500 font-normal">(opsional)</span></label>
           <select id="select-species-feat"
             class="w-full bg-zinc-900 border border-zinc-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"
             onchange="onSpeciesFeatChange(this.value)">
             <option value="">-- Tidak ada --</option>
           </select>
-          <p class="text-xs text-zinc-600 mt-1 italic">Sebagian besar Species 2024 tidak memberi feat; opsional untuk varian yang mengizinkannya.</p>
+          <p id="species-feat-note" class="text-xs text-zinc-600 mt-1 italic">Sebagian besar Species 2024 tidak memberi feat tambahan (kecuali mis. trait Versatile milik Human).</p>
         </div>
 
         <div>
-          <label class="block text-sm font-semibold mb-1" for="select-feat">Background Feat</label>
+          <label class="block text-sm font-semibold mb-1" for="select-feat">Background Feat <span class="text-xs text-zinc-500 font-normal">(feat dari Background, level 1)</span></label>
           <select id="select-feat"
             class="w-full bg-zinc-900 border border-zinc-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"
             onchange="onFeatChange(this.value)">
             <option value="">-- Tidak ada Feat --</option>
           </select>
-          <p id="feat-load-status" class="text-xs text-zinc-600 mt-1 italic"></p>
-          <div id="feat-hint" class="text-xs text-zinc-500 mt-2 leading-relaxed"></div>
-        </div>
-
-        <div class="sm:col-span-2" id="class-feature-choices-wrap" hidden>
-          <p class="text-sm font-semibold mb-1">Pilihan dari Class Feature <span class="text-xs text-zinc-500 font-normal">(mis. Fighting Style)</span></p>
-          <div id="class-feature-choices" class="grid sm:grid-cols-2 gap-3"></div>
+          <p id="bg-feat-lock-note" class="text-xs text-zinc-500 mt-1"></p>
+          <details class="feat-desc mt-2">
+            <summary class="chev cursor-pointer text-xs font-semibold text-zinc-400 hover:text-zinc-200">Penjelasan feat</summary>
+            <div id="feat-hint" class="text-xs text-zinc-400 mt-2 leading-relaxed bg-zinc-900/60 border border-zinc-700 rounded-lg p-3"></div>
+          </details>
         </div>
 
         <div class="sm:col-span-2" id="feat-options-wrap" hidden>
           <p class="text-sm font-semibold mb-1">Options <span class="text-xs text-zinc-500 font-normal">(sub-pilihan dari Feat yang diambil)</span></p>
           <div id="feat-options" class="grid sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4">
+        <p class="font-bold mb-1">📈 Progresi Level <span class="text-xs text-zinc-500 font-normal">(Level 1 → <span id="level-progress-max">1</span>)</span></p>
+        <p class="text-xs text-zinc-500 mb-4">Fitur yang didapat tiap level, beserta slot pilihan yang wajib diisi (Ability Score Improvement, Epic Boon, Subclass, Fighting Style, dst.).</p>
+        <div id="level-progression" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ============================== P5: EQUIPMENT ============================== -->
+    <section class="step-panel" id="panel-5">
+      <h2 class="text-xl font-bold text-amber-400 mb-1">P 5 · Equipment</h2>
+      <p class="text-zinc-400 text-sm mb-6">Uang, barang bawaan, lalu armor &amp; senjata yang benar-benar dipakai (data item dari 5e.tools).</p>
+
+      <div class="grid sm:grid-cols-2 gap-6">
+        <div class="sm:col-span-2">
+          <p class="text-sm font-semibold mb-1">💰 Currency</p>
+          <p class="text-xs text-zinc-500 mb-2">1 PP = 10 GP · 1 GP = 10 SP · 1 EP = 5 SP · 1 SP = 10 CP</p>
+          <div class="grid grid-cols-5 gap-2">
+            <label class="text-xs text-zinc-300 text-center" title="Platinum">PP<span class="hidden sm:inline"> (Platinum)</span><input type="number" min="0" value="0" data-coin="pp" oninput="onCoinChange(this)" class="coin-input w-full mt-1 bg-zinc-900 border border-zinc-600 rounded px-1 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+            <label class="text-xs text-amber-400 text-center" title="Gold">GP<span class="hidden sm:inline"> (Gold)</span><input type="number" min="0" value="0" data-coin="gp" oninput="onCoinChange(this)" class="coin-input w-full mt-1 bg-zinc-900 border border-zinc-600 rounded px-1 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+            <label class="text-xs text-sky-300 text-center" title="Electrum">EP<span class="hidden sm:inline"> (Electrum)</span><input type="number" min="0" value="0" data-coin="ep" oninput="onCoinChange(this)" class="coin-input w-full mt-1 bg-zinc-900 border border-zinc-600 rounded px-1 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+            <label class="text-xs text-zinc-400 text-center" title="Silver">SP<span class="hidden sm:inline"> (Silver)</span><input type="number" min="0" value="0" data-coin="sp" oninput="onCoinChange(this)" class="coin-input w-full mt-1 bg-zinc-900 border border-zinc-600 rounded px-1 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+            <label class="text-xs text-orange-400 text-center" title="Copper">CP<span class="hidden sm:inline"> (Copper)</span><input type="number" min="0" value="0" data-coin="cp" oninput="onCoinChange(this)" class="coin-input w-full mt-1 bg-zinc-900 border border-zinc-600 rounded px-1 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+          </div>
+          <p class="text-sm mt-2">Total nilai: <strong class="currency-total text-amber-400">0 GP</strong></p>
+          <div id="starting-gold" class="flex flex-wrap gap-2 mt-2"></div>
+        </div>
+
+        <div class="sm:col-span-2">
+          <p class="text-sm font-semibold mb-1">🎒 Inventory <span class="inventory-count text-xs text-zinc-500 font-normal"></span></p>
+          <p class="text-xs text-zinc-500 mb-2">Item dari paket awal di atas otomatis masuk sini. Dapat barang lain nanti (loot, hadiah quest, dll.)? Tambahkan manual kapan pun -- di sini atau di Summary.</p>
+          <div class="inventory-list space-y-1.5 mb-2"></div>
+          <div class="flex gap-2">
+            <input type="text" id="inv-name-p5" placeholder="Nama item baru..."
+              class="flex-1 min-w-0 bg-zinc-900 border border-zinc-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();addInventoryItemFromForm('p5');}">
+            <input type="number" id="inv-qty-p5" min="1" value="1" title="Jumlah"
+              class="w-16 bg-zinc-900 border border-zinc-600 rounded-lg px-2 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <button type="button" onclick="addInventoryItemFromForm('p5')"
+              class="shrink-0 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-bold">+ Tambah</button>
+          </div>
+        </div>
+
+        <div class="sm:col-span-2 border-t border-zinc-700 pt-5 mt-1">
+          <p class="text-sm font-semibold mb-1">⚔ Armor &amp; Weapon yang Dipakai</p>
+          <p class="text-xs text-zinc-500">Centang yang benar-benar dipakai/dipegang karaktermu. Boleh pilih apa saja dari Inventory di atas atau daftar di bawah -- yang tidak mahir tetap boleh dipakai, cuma efeknya kurang optimal (lihat penjelasan di tiap kelompok).</p>
         </div>
 
         <div>
@@ -238,24 +390,86 @@
             onchange="onArmorChange(this.value)">
             <option value="">-- Tanpa Armor --</option>
           </select>
-          <p id="equip-load-status" class="text-xs text-zinc-600 mt-1 italic"></p>
+          <p id="armor-ac-hint" class="text-xs text-zinc-500 mt-1"></p>
+          <label id="shield-label" class="flex items-start gap-2 mt-3 text-sm cursor-pointer">
+            <input type="checkbox" id="input-shield" class="accent-amber-500 w-4 h-4 mt-0.5 shrink-0" onchange="onShieldChange(this.checked)">
+            <span id="shield-text" class="min-w-0">Pakai Shield (+2 AC) <span id="shield-prof-note" class="text-xs text-zinc-500"></span></span>
+          </label>
+        </div>
+
+        <div>
+          <p class="text-sm font-semibold mb-1">Armor / Weapon Training <span class="text-xs text-zinc-500 font-normal">(dari Class)</span></p>
+          <p id="prof-hint" class="text-xs text-zinc-400 bg-zinc-900 border border-zinc-700 rounded-lg p-3 leading-relaxed">Pilih Class dulu di P1.</p>
         </div>
 
         <div class="sm:col-span-2">
-          <p class="text-sm font-semibold mb-1">Weapons</p>
-          <div id="weapons-group" class="checkbox-scroll grid grid-cols-2 sm:grid-cols-3 gap-1.5 bg-zinc-900 border border-zinc-700 rounded-lg p-2">
-            <p class="text-xs text-zinc-500 italic col-span-3">Memuat data senjata...</p>
+          <p class="text-sm font-semibold mb-1">Weapons <span id="weapons-count" class="text-xs text-zinc-500 font-normal"></span></p>
+          <div id="weapons-group" class="checkbox-scroll space-y-3 bg-zinc-900 border border-zinc-700 rounded-lg p-2">
+            <p class="text-xs text-zinc-500 italic">Memuat data senjata...</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ============================== SUMMARY & SPELLS ============================== -->
-    <section class="step-panel" id="panel-4">
+    <!-- ============================== P6: SPELLS ============================== -->
+    <section class="step-panel" id="panel-6">
+      <h2 class="text-xl font-bold text-amber-400 mb-1">P 6 · Spells</h2>
+      <p class="text-zinc-400 text-sm mb-2">Daftar spell dikelompokkan per level (ala AideDD). Jumlah slot dihitung dari progresi class-mu; tombol <strong>+</strong> untuk menambah baris, <strong>−</strong> untuk menghapus. Spell yang sudah otomatis kamu punya ditandai "(sudah kamu punya)" dan tidak bisa dipilih dobel.</p>
+      <p class="text-zinc-400 text-sm mb-4">Setiap level spell punya baris <strong class="text-amber-400">💡 Saran</strong> sendiri — dihitung dari daftar spell class-mu, jadi tiap class dapat saran berbeda. Spell berlabel <strong class="text-amber-400">★</strong> mengisi peran yang belum kamu punya. Arti ikon peran:
+        <span class="whitespace-nowrap" title="Melukai musuh (attack roll atau saving throw + damage).">⚔ Serangan</span> ·
+        <span class="whitespace-nowrap" title="Memulihkan HP atau memberi Temporary HP.">✚ Penyembuh</span> ·
+        <span class="whitespace-nowrap" title="Menimpakan kondisi seperti Charmed, Restrained, atau Prone.">🌀 Kontrol</span> ·
+        <span class="whitespace-nowrap" title="Mengenai beberapa target sekaligus (Sphere/Cone/Line/Cube/multi-target).">💥 Area</span> ·
+        <span class="whitespace-nowrap" title="Menaikkan AC, memberi Advantage, atau memberi resistance/immunity.">🛡 Pertahanan</span> ·
+        <span class="whitespace-nowrap" title="Bukan untuk melukai: eksplorasi, informasi, sosial.">🔧 Utility</span>.
+      </p>
+
+      <div class="spell-caster-info grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4"></div>
+      <div class="spell-slots-table mb-5"></div>
+      <div id="spell-sections" class="space-y-5"></div>
+    </section>
+
+    <!-- ============================== SUMMARY ============================== -->
+    <section class="step-panel" id="panel-7">
       <h2 class="text-xl font-bold text-amber-400 mb-1">Summary &amp; Spells</h2>
       <p class="text-zinc-400 text-sm mb-6">Ringkasan karaktermu, buku catatan trait, dan pratinjau level berikutnya.</p>
 
       <div id="summary-cards" class="grid sm:grid-cols-3 gap-4 mb-6"></div>
+
+      <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
+        <p class="font-bold mb-3">🧮 Core Stats <span class="text-xs text-zinc-500 font-normal">(kotak-kotak di char sheet resmi)</span></p>
+        <div id="core-stats" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-3"></div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
+        <p class="font-bold mb-1">🏅 Feats <span id="feats-summary-count" class="text-xs text-zinc-500 font-normal"></span></p>
+        <p class="text-xs text-zinc-500 mb-3">Kotak "Feats" di char sheet resmi. Baris ringkas = manfaat utamanya; tap untuk teks lengkap.</p>
+        <div id="feats-summary" class="space-y-1"></div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
+        <p class="font-bold mb-3">🔮 Spellcasting</p>
+        <div class="spell-caster-info grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4"></div>
+        <div class="spell-slots-table"></div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
+        <p class="font-bold mb-1">⚔️ Weapons &amp; Damage Cantrips</p>
+        <p class="text-xs text-zinc-500 mb-3">Senjata yang dicentang di P5, plus cantrip yang menyerang (attack roll/save). Kosong? Belum ada senjata dicentang atau cantrip serangan dipilih.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-zinc-600 text-zinc-500 text-xs uppercase">
+                <th class="text-left py-2">Name</th>
+                <th class="text-left py-2">Atk Bonus / DC</th>
+                <th class="text-left py-2">Damage &amp; Type</th>
+                <th class="text-left py-2">Notes</th>
+              </tr>
+            </thead>
+            <tbody id="attack-table-body"></tbody>
+          </table>
+        </div>
+      </div>
 
       <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
         <div class="flex items-center justify-between mb-3">
@@ -271,6 +485,7 @@
                 <th class="py-2">Bonus</th>
                 <th class="py-2">Final</th>
                 <th class="py-2">Modifier</th>
+                <th class="py-2">Saving Throw</th>
               </tr>
             </thead>
             <tbody id="summary-ability-body"></tbody>
@@ -279,14 +494,48 @@
       </div>
 
       <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
-        <p class="font-bold mb-2">✨ Cantrips / Spells</p>
-        <div class="flex gap-2 mb-3">
-          <input type="text" id="input-spell-name" placeholder="cth. Fire Bolt"
-            class="flex-1 bg-zinc-800 border border-zinc-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-            onkeydown="if(event.key==='Enter'){ event.preventDefault(); addSpell(); }">
-          <button type="button" onclick="addSpell()" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-sm font-semibold">+ Add</button>
+        <p class="font-bold mb-1">🎯 Skills <span class="text-xs text-zinc-500 font-normal">(✔ proficient · ★ expertise — angka siap disalin ke char sheet)</span></p>
+        <div id="summary-skills" class="grid sm:grid-cols-2 gap-x-6 gap-y-1 mt-2"></div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
+        <p class="font-bold mb-1">✨ Cantrips / Spells <span class="text-xs text-zinc-500 font-normal">(pilih di P6)</span></p>
+        <p class="text-xs text-zinc-500 mb-3">Dadu damage, saving throw DC, dan spell attack dihitung untuk level &amp; ability karaktermu sekarang. Klik nama spell untuk penjelasan lengkap.</p>
+        <div id="spell-list" class="space-y-2"></div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
+        <p class="font-bold mb-1">💰 Currency</p>
+        <p class="text-xs text-zinc-500 mb-2">1 PP = 10 GP · 1 GP = 10 SP · 1 EP = 5 SP · 1 SP = 10 CP. Ubah langsung di sini kalau dapat/belanja uang saat main.</p>
+        <div class="grid grid-cols-5 gap-2">
+          <label class="text-xs text-zinc-300 text-center" title="Platinum">PP<span class="hidden sm:inline"> (Platinum)</span><input type="number" min="0" value="0" data-coin="pp" oninput="onCoinChange(this)" class="coin-input w-full mt-1 bg-zinc-800 border border-zinc-600 rounded px-1 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+          <label class="text-xs text-amber-400 text-center" title="Gold">GP<span class="hidden sm:inline"> (Gold)</span><input type="number" min="0" value="0" data-coin="gp" oninput="onCoinChange(this)" class="coin-input w-full mt-1 bg-zinc-800 border border-zinc-600 rounded px-1 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+          <label class="text-xs text-sky-300 text-center" title="Electrum">EP<span class="hidden sm:inline"> (Electrum)</span><input type="number" min="0" value="0" data-coin="ep" oninput="onCoinChange(this)" class="coin-input w-full mt-1 bg-zinc-800 border border-zinc-600 rounded px-1 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+          <label class="text-xs text-zinc-400 text-center" title="Silver">SP<span class="hidden sm:inline"> (Silver)</span><input type="number" min="0" value="0" data-coin="sp" oninput="onCoinChange(this)" class="coin-input w-full mt-1 bg-zinc-800 border border-zinc-600 rounded px-1 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
+          <label class="text-xs text-orange-400 text-center" title="Copper">CP<span class="hidden sm:inline"> (Copper)</span><input type="number" min="0" value="0" data-coin="cp" oninput="onCoinChange(this)" class="coin-input w-full mt-1 bg-zinc-800 border border-zinc-600 rounded px-1 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500"></label>
         </div>
-        <div id="spell-list"></div>
+        <p class="text-sm mt-2">Total nilai: <strong class="currency-total text-amber-400">0 GP</strong></p>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
+        <p class="font-bold mb-1">🎒 Inventory <span class="inventory-count text-xs text-zinc-500 font-normal"></span></p>
+        <p class="text-xs text-zinc-500 mb-3">Barang bawaan karaktermu. Dapat item baru saat main (loot, hadiah quest, beli di toko)? Tambahkan langsung di sini.</p>
+        <div class="inventory-list space-y-1.5 mb-2"></div>
+        <div class="flex gap-2">
+          <input type="text" id="inv-name-summary" placeholder="Nama item baru..."
+            class="flex-1 min-w-0 bg-zinc-800 border border-zinc-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();addInventoryItemFromForm('summary');}">
+          <input type="number" id="inv-qty-summary" min="1" value="1" title="Jumlah"
+            class="w-16 bg-zinc-800 border border-zinc-600 rounded-lg px-2 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-500">
+          <button type="button" onclick="addInventoryItemFromForm('summary')"
+            class="shrink-0 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-bold">+ Tambah</button>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
+        <p class="font-bold mb-1">🐾 Companion &amp; Creature</p>
+        <p class="text-xs text-zinc-500 mb-3">Makhluk yang didapat/dipanggil dari fitur class &amp; subclass (mis. Steel Defender, Primal Companion) beserta stat block-nya. Nilai seperti "12 + your Intelligence modifier" langsung dihitung untuk karaktermu.</p>
+        <div id="companion-section" class="space-y-2"></div>
       </div>
 
       <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
@@ -297,7 +546,14 @@
       </div>
 
       <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
-        <p class="font-bold mb-3">📖 Buku Catatan Traits <span class="text-xs text-zinc-500 font-normal">(penjelasan cara kerja skill/trait, ramah pemula)</span></p>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <p class="font-bold">📖 Buku Catatan Traits <span class="text-xs text-zinc-500 font-normal">(penjelasan cara kerja skill/trait, ramah pemula)</span></p>
+          <div class="flex gap-2 shrink-0">
+            <button type="button" onclick="setAllFolds(true)" class="px-2.5 py-1.5 rounded bg-zinc-700 hover:bg-zinc-600 text-xs font-semibold">Buka semua</button>
+            <button type="button" onclick="setAllFolds(false)" class="px-2.5 py-1.5 rounded bg-zinc-700 hover:bg-zinc-600 text-xs font-semibold">Tutup semua</button>
+          </div>
+        </div>
+        <p class="text-xs text-zinc-500 mb-3">Tiap bagian dilipat supaya ringkas — baris abu-abu di bawah judul sudah memberi isinya sekilas; tap judulnya untuk membaca teks lengkap.</p>
         <div id="traits-notebook" class="text-sm text-zinc-300 leading-relaxed"></div>
       </div>
 
@@ -306,1408 +562,50 @@
         <p id="next-level-preview" class="text-sm text-zinc-300"></p>
       </div>
 
-      <button type="button" onclick="exportCharacterJSON()"
-        class="w-full sm:w-auto px-6 py-3 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-500 transition">⬇ EXPORT (Unduh JSON Karakter)</button>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button type="button" onclick="exportCharacterJSON()"
+          class="w-full sm:w-auto px-6 py-3 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-500 transition">⬇ EXPORT (Unduh JSON Karakter)</button>
+        <button type="button" onclick="openImportDialog()"
+          class="w-full sm:w-auto px-6 py-3 rounded-lg font-bold bg-sky-700 hover:bg-sky-600 transition">⬆ IMPORT (Muat JSON Karakter)</button>
+      </div>
+      <p class="import-status text-xs mt-2"></p>
     </section>
 
   </main>
 
-  <p class="text-center text-xs text-zinc-600 mt-4" id="step-indicator"></p>
+  <footer class="mt-4 text-center">
+    <p class="text-xs text-zinc-600" id="step-indicator"></p>
+    <!-- Status pemuatan data 5e.tools: diringkas di sini (bukan di bawah tiap field); terbuka otomatis kalau ada yang gagal -->
+    <details id="data-status" class="mt-2 inline-block text-left max-w-full">
+      <summary id="data-status-summary" class="chev cursor-pointer text-xs text-zinc-500 hover:text-zinc-300">⏳ Memuat data 5e.tools…</summary>
+      <div class="mt-2 space-y-1 text-xs text-zinc-500 bg-zinc-800/60 border border-zinc-700 rounded-lg p-3">
+        <p id="class-load-status"></p>
+        <p id="race-load-status"></p>
+        <p id="bg-load-status"></p>
+        <p id="feat-load-status"></p>
+        <p id="equip-load-status"></p>
+        <p id="spell-load-status"></p>
+      </div>
+    </details>
+  </footer>
+  <input type="file" id="import-file" accept=".json,application/json" hidden onchange="onImportFileSelected(this)">
+  <div id="toast" role="status" aria-live="polite" hidden
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-sm bg-zinc-800 border border-amber-600 text-sm text-zinc-100 rounded-lg px-4 py-3 shadow-xl"></div>
+  <div id="tip" role="tooltip" hidden></div>
 </div>
 
-<script>
-/* ==========================================================================
-   KONSTANTA DASAR
-   ========================================================================== */
-const ABILITIES = [
-  { key: "str", label: "Strength" },
-  { key: "dex", label: "Dexterity" },
-  { key: "con", label: "Constitution" },
-  { key: "int", label: "Intelligence" },
-  { key: "wis", label: "Wisdom" },
-  { key: "cha", label: "Charisma" }
-];
-
-const SKILLS = [
-  { key: "acrobatics", label: "Acrobatics", ability: "dex" },
-  { key: "animal handling", label: "Animal Handling", ability: "wis" },
-  { key: "arcana", label: "Arcana", ability: "int" },
-  { key: "athletics", label: "Athletics", ability: "str" },
-  { key: "deception", label: "Deception", ability: "cha" },
-  { key: "history", label: "History", ability: "int" },
-  { key: "insight", label: "Insight", ability: "wis" },
-  { key: "intimidation", label: "Intimidation", ability: "cha" },
-  { key: "investigation", label: "Investigation", ability: "int" },
-  { key: "medicine", label: "Medicine", ability: "wis" },
-  { key: "nature", label: "Nature", ability: "int" },
-  { key: "perception", label: "Perception", ability: "wis" },
-  { key: "performance", label: "Performance", ability: "cha" },
-  { key: "persuasion", label: "Persuasion", ability: "cha" },
-  { key: "religion", label: "Religion", ability: "int" },
-  { key: "sleight of hand", label: "Sleight of Hand", ability: "dex" },
-  { key: "stealth", label: "Stealth", ability: "dex" },
-  { key: "survival", label: "Survival", ability: "wis" }
-];
-
-const LANGUAGES = ["Common", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc",
-  "Abyssal", "Celestial", "Draconic", "Deep Speech", "Infernal", "Primordial", "Sylvan", "Undercommon"];
-
-const ALIGNMENTS = [
-  { code: "LG", label: "Lawful Good" }, { code: "NG", label: "Neutral Good" }, { code: "CG", label: "Chaotic Good" },
-  { code: "LN", label: "Lawful Neutral" }, { code: "TN", label: "True Neutral" }, { code: "CN", label: "Chaotic Neutral" },
-  { code: "LE", label: "Lawful Evil" }, { code: "NE", label: "Neutral Evil" }, { code: "CE", label: "Chaotic Evil" }
-];
-
-// Point Buy 27 poin (standar 5e)
-const POINT_BUY_COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
-const POINT_BUY_TOTAL = 27;
-const SCORE_MIN = 8;
-const SCORE_MAX = 15;
-
-// Fallback minimal (dipakai kalau fetch ke 5e.tools gagal / offline)
-const FALLBACK_CLASSES = {
-  "Artificer": { hitDieFaces: 8, primary: "INT" },
-  "Barbarian": { hitDieFaces: 12, primary: "STR" }, "Bard": { hitDieFaces: 8, primary: "CHA" },
-  "Cleric": { hitDieFaces: 8, primary: "WIS" }, "Druid": { hitDieFaces: 8, primary: "WIS" },
-  "Fighter": { hitDieFaces: 10, primary: "STR/DEX" }, "Monk": { hitDieFaces: 8, primary: "DEX/WIS" },
-  "Paladin": { hitDieFaces: 10, primary: "STR/CHA" }, "Ranger": { hitDieFaces: 10, primary: "DEX/WIS" },
-  "Rogue": { hitDieFaces: 8, primary: "DEX" }, "Sorcerer": { hitDieFaces: 6, primary: "CHA" },
-  "Warlock": { hitDieFaces: 8, primary: "CHA" }, "Wizard": { hitDieFaces: 6, primary: "INT" }
-};
-const FALLBACK_RACES = ["Human", "Elf", "Dwarf", "Halfling", "Dragonborn", "Gnome", "Orc", "Tiefling", "Aasimar", "Goliath"];
-const FALLBACK_BACKGROUNDS = ["Acolyte", "Criminal", "Folk Hero", "Noble", "Sage", "Soldier"];
-
-/* ==========================================================================
-   SUMBER DATA 5e.tools (Fetch API)
-   ========================================================================== */
-const RACES_API_URL = "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/races.json";
-const BACKGROUNDS_API_URL = "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/backgrounds.json";
-const FEATS_API_URL = "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/feats.json";
-const ITEMS_API_URL = "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/items-base.json";
-// Data class 5etools dipecah 1 file per kelas (tidak ada classes.json gabungan).
-// Daftar kelas TIDAK di-hardcode -- diambil dinamis dari data/class/index.json
-// (lihat loadClassData()), supaya Artificer (dan kelas baru lain yang mungkin
-// ditambahkan 5etools ke depannya) otomatis ikut termuat tanpa perlu diedit manual.
-const CLASS_API_BASE = "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/class/class-";
-const CLASS_INDEX_URL = "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/class/index.json";
-// Key di index.json yang SENGAJA di-skip -- bukan karena source-nya diblokir,
-// tapi karena bukan opsi Class untuk player character penuh:
-// "sidekick" = aturan NPC pendamping sederhana (Expert/Spellcaster/Warrior Sidekick, TCE).
-// ("mystic" tidak perlu di-skip manual -- source-nya "UATheMysticClass" otomatis
-// kena filter UA lewat isExcludedSource() di bawah.)
-const CLASS_INDEX_SKIP_KEYS = ["sidekick"];
-// Fallback kalau fetch index.json gagal -- termasuk Artificer secara eksplisit
-// sesuai permintaan, supaya kelas ini tidak pernah hilang biarpun offline.
-const CLASS_FILE_KEYS_FALLBACK = ["artificer", "barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"];
-
-// ------------------------------------------------------------------------
-// excludedSources: kode "source" 5etools yang WAJIB dihapus dari data.
-// Dipakai lewat Array.filter() di setiap loader (race/class/background/feat/item).
-//
-// Daftar ini BUKAN tebakan manual -- diambil langsung dari logika resmi situs
-// 5e.tools sendiri (https://5e.tools/blocklist.html, tombol "UA/Etc. Sources"
-// & "Comedy Sources"), dibaca dari Parser.SOURCES_COMEDY dan
-// Parser.SOURCES_NON_STANDARD_WOTC + prefix check SourceUtil.isNonstandardSource.
-// Kategori "5e ('14) Sources" TIDAK dipakai sebagai blanket-exclude di sini --
-// itu akan membuang SEMUA sourcebook pra-2024 sekaligus (termasuk konten yang
-// belum di-reprint ke XPHB). Sebagai gantinya, precedence 2014-vs-2024 sudah
-// ditangani per-entitas oleh dedupePreferXPHB() di bawah: versi PHB (2014)
-// hanya dibuang kalau memang ada padanan XPHB (2024)-nya -- sesuai spesifikasi
-// awal "aturan lama 2014 JIKA sudah ada pembaruan 2024".
-// ------------------------------------------------------------------------
-const SOURCES_COMEDY = [
-  "AI", "OoW", "RMR", "RMBRE", "HftT", "AWM", "MGELFT", "HAT-TG", "HAT-LMI",
-  "MCV3MC", "MisMV1", "LK", "PiP", "LRDT", "UtHftLH", "ScoEE", "HBTD", "BQGT", "WttHC"
-];
-const SOURCES_NON_STANDARD_WOTC = [
-  "OGA", "LLK", "AZfyT", "LR", "TLK", "TTP", "AWM", "IMR", "SADS", "MFF", "XMtS",
-  "RtG", "AitFR", "AitFR-ISF", "AitFR-THP", "AitFR-AVT", "AitFR-DN", "AitFR-FCD",
-  "DoD", "MaBJoV", "NRH", "NRH-TCMC", "NRH-AVitW", "NRH-ASS", "NRH-CoI", "NRH-TLT",
-  "NRH-AWoL", "NRH-AT", "MGELFT", "VD", "SjA", "HAT-TG", "HAT-LMI", "GotSF",
-  "MCV3MC", "MCV4EC", "MisMV1", "LK", "AATM", "CoA", "PiP", "HFStCM", "UtHftLH",
-  "ScoEE", "HBTD", "BQGT"
-];
-const excludedSources = [...new Set([...SOURCES_COMEDY, ...SOURCES_NON_STANDARD_WOTC])];
-
-// PENGECUALIAN WAJIB: TCE (Tasha's Cauldron of Everything) dan ERLW (Eberron:
-// Rising from the Last War) TIDAK BOLEH pernah ter-exclude oleh aturan apa pun --
-// keduanya sourcebook resmi WotC yang sah (bukan UA/Comedy/non-standard), dan
-// menaungi konten penting: kelas Artificer + subclass-nya (TCE), serta ras-ras
-// Eberron seperti Changeling/Kalashtar/Warforged (ERLW). Dicek PALING AWAL supaya
-// menang atas kategori apa pun di bawahnya.
-const NEVER_EXCLUDE_SOURCES = ["TCE", "ERLW"];
-
-function isExcludedSource(sourceCode) {
-  if (!sourceCode) return false;
-  if (NEVER_EXCLUDE_SOURCES.includes(sourceCode)) return false;
-  if (excludedSources.includes(sourceCode)) return true;
-  // Prefix resmi SourceUtil 5e.tools untuk kategori "UA/Etc.":
-  // UA = Unearthed Arcana (2014-era), XUA = One D&D / 2024 Playtest,
-  // PS = Plane Shift (crossover Magic: The Gathering), MCV = Magic: The Gathering
-  // crossover minis/products.
-  return sourceCode.startsWith("UA")
-    || sourceCode.startsWith("XUA")
-    || sourceCode.startsWith("PS")
-    || sourceCode.startsWith("MCV");
-}
-
-// Dedupe generik: dari list entri ber-"source", ambil 1 entri terbaik per nama,
-// PRIORITASKAN source "XPHB" (5.5e / 2024) kalau ada.
-function dedupePreferXPHB(list) {
-  const bestByName = {};
-  list.forEach(item => {
-    const existing = bestByName[item.name];
-    if (!existing || item.source === "XPHB") {
-      if (!existing || existing.source !== "XPHB") bestByName[item.name] = item;
-    }
-  });
-  return Object.values(bestByName).sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/* ==========================================================================
-   GLOBAL STATE
-   ========================================================================== */
-let characterState = {
-  identity: { name: "", languages: ["", ""], alignment: "" },
-  race: "",
-  background: "",
-  class: "",
-  subclass: "",
-  level: 1,
-  abilityScores: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 },
-  pointsUsed: 0,
-  choices: {
-    classSkills: [], speciesSkills: [], feat: "", speciesFeat: "", armor: "", weapons: [],
-    backgroundAbilityAssign: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, // dialokasikan manual oleh pemain, lihat changeBackgroundBonus()
-    classFeatureChoices: {}, // { [namaFitur]: opsi yang dipilih } -- mis. { "Fighting Style": "Archery" }
-    featOptions: {}          // { [namaFeat]: pilihan sub-opsi } -- mis. { "Magic Initiate": "Cleric" }
-  },
-  hp: { perLevel: {} }, // { [level]: nilai dice HP di level itu }
-  spells: [],
-  notes: ""
-};
-
-let currentStep = 1;
-const TOTAL_STEPS = 4;
-
-// Cache data hasil fetch (key = nama entitas)
-let raceDataMap = {};       // { bonus, note, source, raw }
-let classDataMap = {};      // { source, hitDie, hitDieFaces, primary, savingThrows, skillChoice:{from,count}, armorProf, weaponProf, features:[{name,level,entries}], desc }
-let backgroundDataMap = {}; // { source, skills:[...], featKey, abilityBonus:{bonus,note}, entries }
-let featDataMap = {};       // { source, prerequisite, entries }
-let armorList = [];         // [{name,category,label,ac,strength,stealth,weight,source}]
-let weaponList = [];        // [{name,category,ranged,dmg,dmgType,weight,source}]
-
-/* ==========================================================================
-   INIT
-   ========================================================================== */
-function init() {
-  populateSelect("input-class", Object.keys(FALLBACK_CLASSES));
-  populateSelect("raceSelect", FALLBACK_RACES);
-  populateSelect("input-background", FALLBACK_BACKGROUNDS);
-  populateSelect("input-language-1", LANGUAGES);
-  populateSelect("input-language-2", LANGUAGES);
-  ALIGNMENTS.forEach(a => {
-    const opt = document.createElement("option");
-    opt.value = a.code; opt.textContent = `${a.label} (${a.code})`;
-    document.getElementById("input-alignment").appendChild(opt);
-  });
-
-  buildAbilityTable();
-  renderStep();
-  refreshAll();
-
-  load5eData(); // async: menimpa dropdown fallback begitu data 5e.tools siap
-}
-
-function populateSelect(id, options) {
-  const select = document.getElementById(id);
-  options.forEach(opt => {
-    const el = document.createElement("option");
-    el.value = opt; el.textContent = opt;
-    select.appendChild(el);
-  });
-}
-
-/* ==========================================================================
-   ORKESTRATOR FETCH 5e.tools
-   ========================================================================== */
-async function load5eData() {
-  await Promise.all([loadRaceData(), loadClassData(), loadBackgroundData(), loadFeatData(), loadEquipmentData()]);
-}
-
-/* ---- RACES ------------------------------------------------------------- */
-async function loadRaceData() {
-  const select = document.getElementById("raceSelect");
-  const status = document.getElementById("race-load-status");
-  if (status) status.textContent = "Memuat data Species dari 5e.tools...";
-
-  try {
-    const res = await fetch(RACES_API_URL);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    const allRaces = Array.isArray(json.race) ? json.race : [];
-
-    const allowed = allRaces.filter(r => !isExcludedSource(r.source));
-    const coreRaces = dedupePreferXPHB(allowed);
-    if (coreRaces.length === 0) throw new Error("Data race kosong setelah difilter");
-
-    raceDataMap = {};
-    select.innerHTML = '<option value="">-- Pilih Species --</option>';
-    coreRaces.forEach(r => {
-      const parsed = parseAbilityBonus(r.ability, r.source);
-      raceDataMap[r.name] = { bonus: parsed.bonus, note: parsed.note, source: r.source, raw: r };
-      const opt = document.createElement("option");
-      opt.value = r.name; opt.textContent = r.name;
-      select.appendChild(opt);
-    });
-
-    if (status) status.textContent = `✓ ${coreRaces.length} species dimuat dari 5e.tools (UA/Comedy/Planeshift/2014 difilter).`;
-
-    if (characterState.race && raceDataMap[characterState.race]) select.value = characterState.race;
-    else if (characterState.race) { characterState.race = ""; select.value = ""; }
-    onRaceChange(select.value);
-  } catch (err) {
-    console.warn("[loadRaceData] gagal, memakai data bawaan.", err);
-    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools — memakai data Species bawaan (offline).";
-  }
-}
-
-// Ubah objek "ability" 5etools menjadi bonus per-atribut.
-// [{dex:2}]  atau  [{cha:2, choose:{from:[...],count:2}}]
-function parseAbilityBonus(abilityArr, sourceCode) {
-  const bonus = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
-  const notes = [];
-
-  if (!Array.isArray(abilityArr) || abilityArr.length === 0) {
-    if (sourceCode === "XPHB") {
-      notes.push("Species 2024 tidak memberi bonus ability tetap (bonus berasal dari Background).");
-      return { bonus, note: notes.join(" ") };
-    }
-    Object.keys(bonus).forEach(k => { bonus[k] = 1; });
-    notes.push("+1 ke semua ability score (default Human PHB 2014).");
-    return { bonus, note: notes.join(" ") };
-  }
-
-  abilityArr.forEach(entry => {
-    Object.entries(entry).forEach(([key, val]) => {
-      if (key === "choose" && val && Array.isArray(val.from)) {
-        const count = val.count || 1;
-        const amount = val.amount || 1;
-        const picked = val.from.slice(0, count);
-        picked.forEach(ab => { if (bonus.hasOwnProperty(ab)) bonus[ab] += amount; });
-        if (picked.length) notes.push(`+${amount} otomatis dipilih untuk ${picked.join("/").toUpperCase()}.`);
-      } else if (bonus.hasOwnProperty(key)) {
-        bonus[key] += val;
-      }
-    });
-  });
-
-  return { bonus, note: notes.join(" ") };
-}
-
-/* ---- CLASSES ------------------------------------------------------------ */
-async function loadClassData() {
-  const select = document.getElementById("input-class");
-  const status = document.getElementById("class-load-status");
-  if (status) status.textContent = "Memuat daftar Class dari 5e.tools (data/class/index.json)...";
-
-  // 1) Download daftar file kelas dari index.json (bukan hardcode) -- ini juga
-  //    yang membuat Artificer (class-artificer.json) otomatis ikut ter-fetch
-  //    bersama kelas lainnya, tanpa perlu daftar manual.
-  let classFileKeys = CLASS_FILE_KEYS_FALLBACK;
-  try {
-    const idxRes = await fetch(CLASS_INDEX_URL);
-    if (!idxRes.ok) throw new Error(`HTTP ${idxRes.status}`);
-    const idxJson = await idxRes.json();
-    const keys = Object.keys(idxJson).filter(k => !CLASS_INDEX_SKIP_KEYS.includes(k));
-    if (keys.length > 0) classFileKeys = keys;
-  } catch (err) {
-    console.warn("[loadClassData] gagal memuat class/index.json, pakai daftar kelas fallback.", err);
-  }
-
-  if (status) status.textContent = `Memuat ${classFileKeys.length} file Class dari 5e.tools (termasuk Artificer)...`;
-
-  const results = await Promise.allSettled(classFileKeys.map(fetchClassFile));
-  const newMap = {};
-  let liveCount = 0;
-
-  results.forEach((result, idx) => {
-    const key = classFileKeys[idx];
-    const fallbackName = key.charAt(0).toUpperCase() + key.slice(1);
-
-    if (result.status === "fulfilled" && result.value) {
-      const { classObj: c, features, subclasses } = result.value;
-      const hitDieFaces = c.hd ? c.hd.faces : (FALLBACK_CLASSES[c.name] ? FALLBACK_CLASSES[c.name].hitDieFaces : 8);
-      const primary = formatPrimaryAbility(c.primaryAbility) || (FALLBACK_CLASSES[c.name] ? FALLBACK_CLASSES[c.name].primary : "-");
-      const skillChoose = c.startingProficiencies && c.startingProficiencies.skills && c.startingProficiencies.skills[0] && c.startingProficiencies.skills[0].choose;
-
-      newMap[c.name] = {
-        source: c.source,
-        hitDie: `d${hitDieFaces}`,
-        hitDieFaces,
-        primary,
-        savingThrows: (c.proficiency || []).map(s => s.toUpperCase()),
-        skillChoice: skillChoose ? { from: skillChoose.from || [], count: skillChoose.count || 1 } : { from: [], count: 0 },
-        armorProf: (c.startingProficiencies && c.startingProficiencies.armor) || [],
-        weaponProf: (c.startingProficiencies && c.startingProficiencies.weapons) || [],
-        features,
-        subclasses,
-        desc: `Hit Die d${hitDieFaces} · Primary: ${primary} · Source: ${c.source}`
-      };
-      liveCount++;
-    } else if (FALLBACK_CLASSES[fallbackName]) {
-      const fb = FALLBACK_CLASSES[fallbackName];
-      newMap[fallbackName] = {
-        source: "(offline)", hitDie: `d${fb.hitDieFaces}`, hitDieFaces: fb.hitDieFaces, primary: fb.primary,
-        savingThrows: [], skillChoice: { from: [], count: 0 }, armorProf: [], weaponProf: [], features: [], subclasses: [],
-        desc: `Hit Die d${fb.hitDieFaces} · Primary: ${fb.primary} · Source: (offline)`
-      };
-    }
-  });
-
-  if (Object.keys(newMap).length === 0) {
-    console.warn("[loadClassData] semua fetch class gagal.");
-    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools — memakai data Class bawaan (offline).";
-    return;
-  }
-
-  classDataMap = newMap;
-  const names = Object.keys(classDataMap).sort((a, b) => a.localeCompare(b));
-  select.innerHTML = '<option value="">-- Pilih Class --</option>';
-  names.forEach(name => {
-    const opt = document.createElement("option");
-    opt.value = name; opt.textContent = name;
-    select.appendChild(opt);
-  });
-
-  const artificerNote = classDataMap["Artificer"] ? " (Artificer ✓)" : "";
-  if (status) status.textContent = `✓ ${liveCount}/${classFileKeys.length} class dimuat dari 5e.tools${artificerNote} (XPHB diprioritaskan, TCE/ERLW tidak difilter).`;
-
-  if (characterState.class && classDataMap[characterState.class]) select.value = characterState.class;
-  else if (characterState.class) { characterState.class = ""; select.value = ""; }
-  onClassChange(select.value);
-}
-
-// Fetch 1 file class-<key>.json, buang source terlarang, pilih entri terbaik
-// (prioritas XPHB > TCE > lainnya -- TCE ditaruh urutan ke-2 supaya Artificer
-// konsisten memilih versi TCE aslinya, bukan reprint EFA), lalu kumpulkan
-// classFeature + subclass milik entri tersebut.
-async function fetchClassFile(key) {
-  const res = await fetch(`${CLASS_API_BASE}${key}.json`);
-  if (!res.ok) throw new Error(`HTTP ${res.status} (${key})`);
-  const json = await res.json();
-
-  const entries = Array.isArray(json.class) ? json.class : [];
-  const allowed = entries.filter(c => !isExcludedSource(c.source));
-  if (allowed.length === 0) return null;
-  const chosen = allowed.find(c => c.source === "XPHB") || allowed.find(c => c.source === "TCE") || allowed[0];
-
-  const allFeatures = Array.isArray(json.classFeature) ? json.classFeature : [];
-  const features = allFeatures
-    .filter(f => !isExcludedSource(f.source) && f.className === chosen.name && f.classSource === chosen.source)
-    .sort((a, b) => a.level - b.level)
-    .map(f => ({ name: f.name, level: f.level, entries: f.entries }));
-
-  const allSubclasses = Array.isArray(json.subclass) ? json.subclass : [];
-  const subclasses = [...new Set(
-    allSubclasses
-      .filter(s => !isExcludedSource(s.source) && s.className === chosen.name && s.classSource === chosen.source)
-      .map(s => s.name)
-  )].sort((a, b) => a.localeCompare(b));
-
-  return { classObj: chosen, features, subclasses };
-}
-
-// primaryAbility 5etools: [{str:true},{dex:true}] -> "STR/DEX"
-function formatPrimaryAbility(primaryAbility) {
-  if (!Array.isArray(primaryAbility) || primaryAbility.length === 0) return "";
-  return primaryAbility.map(e => Object.keys(e).find(k => e[k])).filter(Boolean).map(k => k.toUpperCase()).join("/");
-}
-
-/* ---- BACKGROUNDS --------------------------------------------------------- */
-async function loadBackgroundData() {
-  const select = document.getElementById("input-background");
-  const status = document.getElementById("bg-load-status");
-  if (status) status.textContent = "Memuat data Background dari 5e.tools...";
-
-  try {
-    const res = await fetch(BACKGROUNDS_API_URL);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    const allBg = Array.isArray(json.background) ? json.background : [];
-
-    const allowed = allBg.filter(b => !isExcludedSource(b.source));
-    const list = dedupePreferXPHB(allowed);
-    if (list.length === 0) throw new Error("Data background kosong setelah difilter");
-
-    backgroundDataMap = {};
-    select.innerHTML = '<option value="">-- Pilih Background --</option>';
-    list.forEach(b => {
-      backgroundDataMap[b.name] = {
-        source: b.source,
-        skills: extractFixedSkills(b.skillProficiencies),
-        featKey: parseBackgroundFeatName(b.feats),
-        abilityBonus: parseBackgroundAbility(b.ability),
-        entries: b.entries || []
-      };
-      const opt = document.createElement("option");
-      opt.value = b.name; opt.textContent = b.name;
-      select.appendChild(opt);
-    });
-
-    if (status) status.textContent = `✓ ${list.length} background dimuat dari 5e.tools.`;
-
-    if (characterState.background && backgroundDataMap[characterState.background]) select.value = characterState.background;
-    else if (characterState.background) { characterState.background = ""; select.value = ""; }
-    onBackgroundChange(select.value);
-  } catch (err) {
-    console.warn("[loadBackgroundData] gagal, memakai data bawaan.", err);
-    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools — memakai data Background bawaan (offline).";
-  }
-}
-
-function extractFixedSkills(skillProfArr) {
-  if (!Array.isArray(skillProfArr)) return [];
-  const out = [];
-  skillProfArr.forEach(entry => {
-    Object.entries(entry).forEach(([k, v]) => { if (v === true && k !== "choose") out.push(k); });
-  });
-  return out;
-}
-
-function parseBackgroundFeatName(featsArr) {
-  if (!Array.isArray(featsArr) || featsArr.length === 0) return "";
-  const key = Object.keys(featsArr[0])[0] || "";
-  const namePart = key.split("|")[0].split(";")[0].trim();
-  return titleCase(namePart);
-}
-
-// Background 2024: pemain BOLEH memilih sendiri distribusi bonus ability --
-// total 3 poin ke maksimal 3 ability tertentu (mis. +2/+1 ke dua ability,
-// ATAU +1/+1/+1 ke ketiganya). Di sini kita cuma catat DAFTAR ability yang
-// boleh menerima bonus ("eligible") -- alokasi poin sesungguhnya dikendalikan
-// pemain lewat tombol +/- di tabel Ability Score (P2), lihat changeBackgroundBonus().
-// Beberapa background non-XPHB (fallback) memakai bonus TETAP (bukan pilihan) --
-// itu ditangani lewat "fixedBonus" dan tetap otomatis ditambahkan.
-function parseBackgroundAbility(abilityArr) {
-  if (!Array.isArray(abilityArr) || abilityArr.length === 0) return { eligible: [], fixedBonus: null, note: "" };
-  const opt = abilityArr[0];
-  if (opt.choose && opt.choose.weighted) {
-    const { from = [] } = opt.choose.weighted;
-    return {
-      eligible: from,
-      fixedBonus: null,
-      note: `Alokasikan total +3 poin (maks +2 per ability) ke ${from.map(a => a.toUpperCase()).join("/")} -- atur di tabel Ability Score P2.`
-    };
-  }
-  const fixedBonus = {};
-  Object.entries(opt).forEach(([k, v]) => { if (typeof v === "number") fixedBonus[k] = v; });
-  return { eligible: [], fixedBonus, note: "" };
-}
-
-function titleCase(str) {
-  return str.replace(/\w\S*/g, t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase());
-}
-
-/* ---- FEATS ---------------------------------------------------------------- */
-async function loadFeatData() {
-  const select = document.getElementById("select-feat");
-  const status = document.getElementById("feat-load-status");
-  if (status) status.textContent = "Memuat data Feat dari 5e.tools...";
-
-  try {
-    const res = await fetch(FEATS_API_URL);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    const feats = Array.isArray(json.feat) ? json.feat : [];
-
-    const allowed = feats.filter(f => !isExcludedSource(f.source));
-    const list = dedupePreferXPHB(allowed);
-
-    featDataMap = {};
-    select.innerHTML = '<option value="">-- Tidak ada Feat --</option>';
-    const speciesFeatSelect = document.getElementById("select-species-feat");
-    speciesFeatSelect.innerHTML = '<option value="">-- Tidak ada --</option>';
-    list.forEach(f => {
-      featDataMap[f.name] = { source: f.source, category: f.category, prerequisite: f.prerequisite, entries: f.entries };
-      const opt = document.createElement("option");
-      opt.value = f.name; opt.textContent = f.name;
-      select.appendChild(opt);
-      speciesFeatSelect.appendChild(opt.cloneNode(true));
-    });
-
-    if (status) status.textContent = `✓ ${list.length} feat dimuat dari 5e.tools.`;
-  } catch (err) {
-    console.warn("[loadFeatData] gagal.", err);
-    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools — pilihan Feat tidak tersedia (offline).";
-  }
-}
-
-/* ---- ARMOR & WEAPONS -------------------------------------------------------- */
-async function loadEquipmentData() {
-  const status = document.getElementById("equip-load-status");
-  if (status) status.textContent = "Memuat data Armor & Weapon dari 5e.tools...";
-
-  try {
-    const res = await fetch(ITEMS_API_URL);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    const items = Array.isArray(json.baseitem) ? json.baseitem : [];
-
-    const allowed = items.filter(i => !isExcludedSource(i.source));
-    const list = dedupePreferXPHB(allowed);
-
-    armorList = list.filter(i => i.armor).map(i => {
-      const category = mapArmorCategory(i.type);
-      return { name: i.name, category, label: mapArmorLabel(category), ac: i.ac || 10, strength: i.strength || null, stealth: !!i.stealth, weight: i.weight || 0, source: i.source };
-    });
-
-    weaponList = list.filter(i => i.weaponCategory).map(i => {
-      return { name: i.name, category: i.weaponCategory, ranged: (i.type || "").startsWith("R"), dmg: i.dmg1 || "-", dmgType: mapDamageType(i.dmgType), weight: i.weight || 0, source: i.source };
-    });
-
-    populateArmorSelect();
-    renderWeaponsUI();
-    if (status) status.textContent = `✓ ${armorList.length} armor & ${weaponList.length} weapon dimuat dari 5e.tools.`;
-  } catch (err) {
-    console.warn("[loadEquipmentData] gagal.", err);
-    armorList = []; weaponList = [];
-    populateArmorSelect(); renderWeaponsUI();
-    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools — data Armor/Weapon tidak tersedia (offline).";
-  }
-}
-
-function mapArmorCategory(typeCode) {
-  const code = (typeCode || "").split("|")[0];
-  if (code === "LA") return "light";
-  if (code === "MA") return "medium";
-  if (code === "HA") return "heavy";
-  if (code === "S") return "shield";
-  return "other";
-}
-function mapArmorLabel(cat) {
-  return { light: "Light Armor", medium: "Medium Armor", heavy: "Heavy Armor", shield: "Shield", other: "Armor" }[cat] || "Armor";
-}
-function mapDamageType(code) {
-  return { S: "Slashing", P: "Piercing", B: "Bludgeoning" }[code] || code || "";
-}
-
-function populateArmorSelect() {
-  const select = document.getElementById("select-armor");
-  select.innerHTML = '<option value="">-- Tanpa Armor --</option>';
-  armorList.forEach(a => {
-    const opt = document.createElement("option");
-    opt.value = a.name;
-    opt.textContent = `${a.name} (${a.label}, AC ${a.ac})`;
-    select.appendChild(opt);
-  });
-}
-
-function renderWeaponsUI() {
-  const container = document.getElementById("weapons-group");
-  if (weaponList.length === 0) {
-    container.innerHTML = '<p class="text-xs text-zinc-500 italic col-span-3">Data weapon tidak tersedia.</p>';
-    return;
-  }
-  container.innerHTML = "";
-  weaponList.forEach(w => {
-    const label = document.createElement("label");
-    label.className = "flex items-center gap-2 text-xs bg-zinc-800 border border-zinc-700 rounded px-2 py-1 cursor-pointer";
-    label.innerHTML = `<input type="checkbox" class="accent-amber-500" value="${escapeHtml(w.name)}"> ${escapeHtml(w.name)} <span class="text-zinc-500">(${w.dmg} ${w.dmgType})</span>`;
-    const checkbox = label.querySelector("input");
-    checkbox.checked = characterState.choices.weapons.includes(w.name);
-    checkbox.addEventListener("change", () => {
-      if (checkbox.checked) characterState.choices.weapons.push(w.name);
-      else characterState.choices.weapons = characterState.choices.weapons.filter(n => n !== w.name);
-      refreshAll();
-    });
-    container.appendChild(label);
-  });
-}
-
-/* ==========================================================================
-   HANDLER P1: BASICS
-   ========================================================================== */
-function onRaceChange(value) {
-  characterState.race = value;
-  const hint = document.getElementById("race-bonus-hint");
-
-  if (!value) {
-    hint.textContent = "";
-  } else if (raceDataMap[value]) {
-    const { bonus, note } = raceDataMap[value];
-    const parts = Object.entries(bonus).filter(([, v]) => v !== 0).map(([k, v]) => `${formatModifier(v)} ${k.toUpperCase()}`);
-    hint.textContent = parts.length ? parts.join(", ") + "." + (note ? ` ${note}` : "") : (note || "Tidak ada bonus ability tetap.");
-  } else {
-    hint.textContent = "";
-  }
-
-  characterState.choices.speciesSkills = [];
-  renderSpeciesSkillsUI();
-  refreshAll();
-}
-
-function onClassChange(value) {
-  characterState.class = value;
-  characterState.subclass = "";
-  const hint = document.getElementById("class-hint");
-  hint.textContent = (value && classDataMap[value]) ? classDataMap[value].desc : "";
-
-  const subclassSelect = document.getElementById("input-subclass");
-  const subclasses = (value && classDataMap[value]) ? classDataMap[value].subclasses || [] : [];
-  subclassSelect.innerHTML = '<option value="">-- Subclass (opsional) --</option>';
-  subclasses.forEach(name => {
-    const opt = document.createElement("option");
-    opt.value = name; opt.textContent = name;
-    subclassSelect.appendChild(opt);
-  });
-  subclassSelect.disabled = subclasses.length === 0;
-
-  characterState.choices.classSkills = [];
-  characterState.choices.classFeatureChoices = {};
-  characterState.hp.perLevel = {}; // Hit Die berubah -> hitung ulang default HP per-level
-  renderClassSkillsUI();
-  refreshAll();
-}
-
-function onLevelChange(value) {
-  let lvl = parseInt(value, 10);
-  if (isNaN(lvl)) lvl = 1;
-  lvl = Math.max(1, Math.min(20, lvl));
-  characterState.level = lvl;
-  document.getElementById("input-level").value = lvl;
-  refreshAll();
-}
-
-function onBackgroundChange(value) {
-  characterState.background = value;
-  const hint = document.getElementById("bg-hint");
-
-  // Reset alokasi bonus ability Background setiap ganti Background --
-  // default awal: +2 ke ability pertama & +1 ke ability kedua dari daftar "eligible"
-  // (pemain bebas menggeser ulang lewat +/- di tabel Ability Score P2).
-  const assign = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
-  const bg = backgroundDataMap[value];
-  if (bg && bg.abilityBonus.eligible && bg.abilityBonus.eligible.length >= 2) {
-    assign[bg.abilityBonus.eligible[0]] = 2;
-    assign[bg.abilityBonus.eligible[1]] = 1;
-  }
-  characterState.choices.backgroundAbilityAssign = assign;
-
-  if (!value || !bg) {
-    hint.textContent = "";
-  } else {
-    const skillLabels = bg.skills.map(k => (SKILLS.find(s => s.key === k) || { label: titleCase(k) }).label).join(", ");
-    hint.textContent = `Skill: ${skillLabels || "-"} · Feat bawaan: ${bg.featKey || "-"} · ${bg.abilityBonus.note}`;
-  }
-  refreshAll();
-}
-
-/* ==========================================================================
-   HANDLER P3: CHOICES & EQUIPMENT
-   ========================================================================== */
-function renderClassSkillsUI() {
-  const countLabel = document.getElementById("class-skills-count");
-  const cls = classDataMap[characterState.class];
-  const choice = cls ? cls.skillChoice : { from: [], count: 0 };
-  countLabel.textContent = choice.count ? `(pilih ${choice.count})` : "";
-  renderSkillCheckboxGroup("class-skills-group", choice.from, choice.count,
-    () => characterState.choices.classSkills,
-    (arr) => { characterState.choices.classSkills = arr; });
-}
-
-function renderSpeciesSkillsUI() {
-  const countLabel = document.getElementById("species-skills-count");
-  const race = raceDataMap[characterState.race];
-  const skillProf = race && race.raw && Array.isArray(race.raw.skillProficiencies) ? race.raw.skillProficiencies[0] : null;
-  const choose = skillProf && skillProf.choose;
-  const from = choose ? (choose.from || []) : [];
-  const count = choose ? (choose.count || 1) : 0;
-  countLabel.textContent = count ? `(pilih ${count})` : "";
-  renderSkillCheckboxGroup("species-skills-group", from, count,
-    () => characterState.choices.speciesSkills,
-    (arr) => { characterState.choices.speciesSkills = arr; });
-}
-
-// Helper generik: render grup checkbox skill dengan batas jumlah pilihan (count).
-function renderSkillCheckboxGroup(containerId, fromList, count, getArr, setArr) {
-  const container = document.getElementById(containerId);
-  if (!fromList || fromList.length === 0 || !count) {
-    container.innerHTML = '<p class="text-xs text-zinc-500 italic col-span-2">Tidak ada pilihan skill untuk kombinasi ini.</p>';
-    return;
-  }
-  container.innerHTML = "";
-  fromList.forEach(skillKey => {
-    const meta = SKILLS.find(s => s.key === skillKey) || { label: titleCase(skillKey) };
-    const label = document.createElement("label");
-    label.className = "flex items-center gap-2 text-xs bg-zinc-800 border border-zinc-700 rounded px-2 py-1 cursor-pointer";
-    label.innerHTML = `<input type="checkbox" class="accent-amber-500" value="${skillKey}"> ${meta.label}`;
-    const checkbox = label.querySelector("input");
-    checkbox.checked = getArr().includes(skillKey);
-    checkbox.addEventListener("change", () => {
-      let arr = getArr();
-      if (checkbox.checked) {
-        if (arr.length >= count) { checkbox.checked = false; return; }
-        arr = [...arr, skillKey];
-      } else {
-        arr = arr.filter(k => k !== skillKey);
-      }
-      setArr(arr);
-      refreshSkillGroupDisabledState(containerId, count, getArr);
-      refreshAll();
-    });
-    container.appendChild(label);
-  });
-  refreshSkillGroupDisabledState(containerId, count, getArr);
-}
-
-function refreshSkillGroupDisabledState(containerId, count, getArr) {
-  const full = getArr().length >= count;
-  document.querySelectorAll(`#${containerId} input[type=checkbox]`).forEach(cb => {
-    if (!cb.checked) cb.disabled = full;
-  });
-}
-
-function onFeatChange(value) {
-  characterState.choices.feat = value;
-  characterState.choices.featOptions = {};
-  const hint = document.getElementById("feat-hint");
-  hint.innerHTML = (value && featDataMap[value]) ? parseEntries(featDataMap[value].entries) : "";
-  renderFeatOptionsUI();
-  refreshAll();
-}
-
-function onSpeciesFeatChange(value) {
-  characterState.choices.speciesFeat = value;
-  refreshAll();
-}
-
-function onArmorChange(value) {
-  characterState.choices.armor = value;
-  refreshAll();
-}
-
-// ------------------------------------------------------------------------
-// Sub-pilihan dinamis dari Class Feature (mis. Fighting Style, Metamagic).
-// Alih-alih hardcode per-class, kita SCAN entries fitur: kalau ada struktur
-// {type:"list", items:[{name:"Archery",...}, {name:"Defense",...}, ...]} --
-// yaitu daftar opsi bernama -- otomatis dijadikan dropdown pilihan.
-// ------------------------------------------------------------------------
-function extractFeatureSubOptions(entries) {
-  let found = null;
-  function walk(node) {
-    if (found) return;
-    if (Array.isArray(node)) { node.forEach(walk); return; }
-    if (node && typeof node === "object") {
-      if (node.type === "list" && Array.isArray(node.items) && node.items.length > 1
-        && node.items.every(it => it && typeof it === "object" && it.name)) {
-        found = node.items.map(it => it.name);
-        return;
-      }
-      if (node.entries !== undefined) walk(node.entries);
-    }
-  }
-  walk(entries);
-  return found;
-}
-
-// Cari teks tertentu di dalam struktur "entries" bersarang (dipakai buat
-// mendeteksi fitur yang menunjuk ke kategori Feat tertentu, mis. Fighting Style).
-function entriesContainsText(node, regex) {
-  if (node == null) return false;
-  if (typeof node === "string") return regex.test(node);
-  if (Array.isArray(node)) return node.some(n => entriesContainsText(n, regex));
-  if (typeof node === "object") {
-    if (entriesContainsText(node.entries, regex)) return true;
-    if (entriesContainsText(node.entry, regex)) return true;
-    if (entriesContainsText(node.items, regex)) return true;
-  }
-  return false;
-}
-
-function renderClassFeatureChoicesUI() {
-  const wrap = document.getElementById("class-feature-choices-wrap");
-  const container = document.getElementById("class-feature-choices");
-  const cls = classDataMap[characterState.class];
-  container.innerHTML = "";
-
-  if (!cls || !cls.features) { wrap.hidden = true; return; }
-
-  const visible = cls.features.filter(f => f.level <= characterState.level);
-  const withOptions = [];
-
-  visible.forEach(f => {
-    const listOptions = extractFeatureSubOptions(f.entries);
-    if (listOptions && listOptions.length) {
-      withOptions.push({ feature: f, options: listOptions });
-      return;
-    }
-    // Kasus khusus aturan 2024: "Fighting Style" bukan list inline, tapi menunjuk
-    // ke kategori Feat "FS" (Archery, Defense, Dueling, dst. -- lihat feats.json).
-    if (entriesContainsText(f.entries, /fighting style feat/i)) {
-      const fsFeats = Object.entries(featDataMap)
-        .filter(([, meta]) => (meta.category || "").startsWith("FS"))
-        .map(([name]) => name)
-        .sort((a, b) => a.localeCompare(b));
-      if (fsFeats.length) withOptions.push({ feature: f, options: fsFeats });
-    }
-  });
-
-  if (withOptions.length === 0) { wrap.hidden = true; return; }
-  wrap.hidden = false;
-
-  withOptions.forEach(({ feature, options }) => {
-    const div = document.createElement("div");
-    div.innerHTML = `
-      <label class="block text-xs font-semibold mb-1">${escapeHtml(feature.name)} <span class="text-zinc-500 font-normal">(Lv.${feature.level})</span></label>
-      <select class="w-full bg-zinc-900 border border-zinc-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
-        <option value="">-- Pilih --</option>
-        ${options.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("")}
-      </select>
-    `;
-    const select = div.querySelector("select");
-    select.value = characterState.choices.classFeatureChoices[feature.name] || "";
-    select.addEventListener("change", () => {
-      characterState.choices.classFeatureChoices[feature.name] = select.value;
-      refreshAll();
-    });
-    container.appendChild(div);
-  });
-}
-
-// ------------------------------------------------------------------------
-// "Options": sub-pilihan yang dipicu oleh Feat tertentu -- kerangka awal ini
-// menangani kasus paling umum: Feat "Magic Initiate" (dan variannya) perlu
-// memilih 1 Class untuk menentukan sumber daftar spell-nya.
-// ------------------------------------------------------------------------
-function renderFeatOptionsUI() {
-  const wrap = document.getElementById("feat-options-wrap");
-  const container = document.getElementById("feat-options");
-  container.innerHTML = "";
-
-  const featName = characterState.choices.feat;
-  if (!featName || !/magic initiate/i.test(featName)) { wrap.hidden = true; return; }
-  wrap.hidden = false;
-
-  const classNames = Object.keys(classDataMap).sort((a, b) => a.localeCompare(b));
-  const div = document.createElement("div");
-  div.innerHTML = `
-    <label class="block text-xs font-semibold mb-1">${escapeHtml(featName)} — Pilih Class (sumber spell list)</label>
-    <select class="w-full bg-zinc-900 border border-zinc-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
-      <option value="">-- Pilih Class --</option>
-      ${classNames.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}
-    </select>
-  `;
-  const select = div.querySelector("select");
-  select.value = characterState.choices.featOptions[featName] || "";
-  select.addEventListener("change", () => {
-    characterState.choices.featOptions[featName] = select.value;
-    refreshAll();
-  });
-  container.appendChild(div);
-}
-
-/* ==========================================================================
-   P2: POINT BUY LOGIC
-   ========================================================================== */
-function buildAbilityTable() {
-  const body = document.getElementById("ability-table-body");
-  body.innerHTML = "";
-  ABILITIES.forEach(a => {
-    const row = document.createElement("tr");
-    row.className = "border-b border-zinc-800";
-    row.innerHTML = `
-      <td class="py-2 pr-2">
-        <p class="font-semibold">${a.label}</p>
-        <p class="text-[10px] text-zinc-500 uppercase">${a.key}</p>
-      </td>
-      <td class="py-2 px-2">
-        <div class="flex items-center gap-2 justify-center">
-          <button type="button" id="minus-${a.key}" onclick="changeScore('${a.key}',-1)"
-            class="w-7 h-7 rounded-full bg-zinc-700 hover:bg-red-600 font-bold leading-none transition">-</button>
-          <span id="score-${a.key}" class="w-6 text-center font-bold text-amber-400">8</span>
-          <button type="button" id="plus-${a.key}" onclick="changeScore('${a.key}',1)"
-            class="w-7 h-7 rounded-full bg-zinc-700 hover:bg-green-600 font-bold leading-none transition">+</button>
-        </div>
-      </td>
-      <td class="py-2 px-2">
-        <div class="flex items-center justify-center gap-1">
-          <button type="button" id="bgminus-${a.key}" onclick="changeBackgroundBonus('${a.key}',-1)"
-            class="w-5 h-5 rounded-full bg-zinc-700 hover:bg-red-600 text-xs leading-none hidden">-</button>
-          <span id="bonus-${a.key}" class="text-emerald-400 font-semibold">+0</span>
-          <button type="button" id="bgplus-${a.key}" onclick="changeBackgroundBonus('${a.key}',1)"
-            class="w-5 h-5 rounded-full bg-zinc-700 hover:bg-green-600 text-xs leading-none hidden">+</button>
-        </div>
-      </td>
-      <td class="py-2 px-2 text-center">
-        <span id="final-${a.key}" class="font-bold text-amber-300">8</span>
-        <span id="mod-${a.key}" class="text-zinc-400 text-xs">(-1)</span>
-      </td>
-    `;
-    body.appendChild(row);
-  });
-}
-
-function changeScore(key, delta) {
-  const current = characterState.abilityScores[key];
-  const next = current + delta;
-  if (next < SCORE_MIN || next > SCORE_MAX) return;
-
-  if (delta > 0) {
-    const costDelta = POINT_BUY_COST[next] - POINT_BUY_COST[current];
-    const remaining = POINT_BUY_TOTAL - characterState.pointsUsed;
-    if (costDelta > remaining) return;
-  }
-
-  characterState.abilityScores[key] = next;
-  recalcPointsUsed();
-  refreshAll();
-}
-
-function recalcPointsUsed() {
-  let used = 0;
-  ABILITIES.forEach(a => { used += POINT_BUY_COST[characterState.abilityScores[a.key]]; });
-  characterState.pointsUsed = used;
-}
-
-function abilityModifier(score) { return Math.floor((score - 10) / 2); }
-function formatModifier(mod) { return mod >= 0 ? `+${mod}` : `${mod}`; }
-
-// Total bonus ability = bonus Species (raceDataMap) + bonus Background.
-// Background: kalau formatnya "eligible" (pilihan pemain), ambil dari
-// characterState.choices.backgroundAbilityAssign; kalau "fixedBonus" (jarang,
-// data non-XPHB), tambahkan otomatis.
-function getTotalAbilityBonus(key) {
-  let bonus = 0;
-  const race = raceDataMap[characterState.race];
-  if (race) bonus += race.bonus[key] || 0;
-  const bg = backgroundDataMap[characterState.background];
-  if (bg && bg.abilityBonus.fixedBonus) bonus += bg.abilityBonus.fixedBonus[key] || 0;
-  bonus += characterState.choices.backgroundAbilityAssign[key] || 0;
-  return bonus;
-}
-
-// Geser alokasi bonus ability Background: tiap ability boleh 0-2, total gabungan
-// (semua ability "eligible") dikunci maksimal 3 -- ini otomatis mereproduksi
-// dua opsi resmi (+2/+1 ke dua ability, atau +1/+1/+1 ke tiga ability).
-function changeBackgroundBonus(key, delta) {
-  const assign = characterState.choices.backgroundAbilityAssign;
-  const current = assign[key] || 0;
-  const next = current + delta;
-  if (next < 0 || next > 2) return;
-  const totalOthers = Object.values(assign).reduce((a, b) => a + b, 0) - current;
-  if (delta > 0 && totalOthers + next > 3) return;
-  assign[key] = next;
-  refreshAll();
-}
-
-function getFinalScore(key) {
-  return characterState.abilityScores[key] + getTotalAbilityBonus(key);
-}
-
-function updateAbilityTable() {
-  const remaining = POINT_BUY_TOTAL - characterState.pointsUsed;
-  document.getElementById("points-remaining").textContent = remaining;
-
-  const bg = backgroundDataMap[characterState.background];
-  const eligible = (bg && bg.abilityBonus.eligible) || [];
-  const assign = characterState.choices.backgroundAbilityAssign;
-  const poolUsed = Object.values(assign).reduce((a, b) => a + b, 0);
-
-  ABILITIES.forEach(a => {
-    const base = characterState.abilityScores[a.key];
-    const bonus = getTotalAbilityBonus(a.key);
-    const final = base + bonus;
-
-    document.getElementById(`score-${a.key}`).textContent = base;
-    document.getElementById(`bonus-${a.key}`).textContent = formatModifier(bonus);
-    document.getElementById(`final-${a.key}`).textContent = final;
-    document.getElementById(`mod-${a.key}`).textContent = `(${formatModifier(abilityModifier(final))})`;
-
-    const costToIncrease = POINT_BUY_COST[Math.min(base + 1, SCORE_MAX)] - POINT_BUY_COST[base];
-    const minusBtn = document.getElementById(`minus-${a.key}`);
-    const plusBtn = document.getElementById(`plus-${a.key}`);
-    minusBtn.disabled = base <= SCORE_MIN;
-    plusBtn.disabled = base >= SCORE_MAX || costToIncrease > remaining;
-    minusBtn.classList.toggle("opacity-30", minusBtn.disabled);
-    plusBtn.classList.toggle("opacity-30", plusBtn.disabled);
-
-    // Tombol alokasi bonus Background: hanya tampil untuk ability yang "eligible".
-    const bgMinusBtn = document.getElementById(`bgminus-${a.key}`);
-    const bgPlusBtn = document.getElementById(`bgplus-${a.key}`);
-    const isEligible = eligible.includes(a.key);
-    bgMinusBtn.classList.toggle("hidden", !isEligible);
-    bgPlusBtn.classList.toggle("hidden", !isEligible);
-    if (isEligible) {
-      const own = assign[a.key] || 0;
-      bgMinusBtn.disabled = own <= 0;
-      bgPlusBtn.disabled = own >= 2 || poolUsed >= 3;
-      bgMinusBtn.classList.toggle("opacity-30", bgMinusBtn.disabled);
-      bgPlusBtn.classList.toggle("opacity-30", bgPlusBtn.disabled);
-    }
-  });
-}
-
-/* ==========================================================================
-   KALKULASI: HP, PROFICIENCY BONUS, AC
-   ========================================================================== */
-// Pastikan characterState.hp.perLevel punya entri utk tiap level 1..level saat ini.
-// Default: Level 1 = max Hit Die (aturan standar), Level >1 = rata-rata dibulatkan ke atas.
-// Nilai per-level tetap bisa diubah manual lewat changeHpDice() (mis. kalau mau roll dadu asli).
-function ensureHpPerLevelDefaults() {
-  const cls = classDataMap[characterState.class];
-  const faces = cls ? cls.hitDieFaces : 8;
-  const avg = Math.floor(faces / 2) + 1;
-  for (let lvl = 1; lvl <= characterState.level; lvl++) {
-    if (characterState.hp.perLevel[lvl] === undefined) {
-      characterState.hp.perLevel[lvl] = lvl === 1 ? faces : avg;
-    }
-  }
-  Object.keys(characterState.hp.perLevel).forEach(k => {
-    if (+k > characterState.level) delete characterState.hp.perLevel[k];
-  });
-}
-
-function changeHpDice(level, delta) {
-  const cls = classDataMap[characterState.class];
-  const faces = cls ? cls.hitDieFaces : 8;
-  const current = characterState.hp.perLevel[level] || 0;
-  const next = current + delta;
-  if (next < 1 || next > faces) return;
-  characterState.hp.perLevel[level] = next;
-  refreshAll();
-}
-
-function getHpGrandTotal() {
-  const conMod = abilityModifier(getFinalScore("con"));
-  let total = 0;
-  for (let lvl = 1; lvl <= characterState.level; lvl++) {
-    total += (characterState.hp.perLevel[lvl] || 0) + conMod;
-  }
-  return total;
-}
-
-function renderHpTable() {
-  const body = document.getElementById("hp-table-body");
-  const cls = classDataMap[characterState.class];
-  if (!cls) {
-    body.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-zinc-500 italic text-xs">Pilih Class dulu di P1.</td></tr>`;
-    document.getElementById("hp-grand-total").textContent = "-";
-    return;
-  }
-
-  ensureHpPerLevelDefaults();
-  const faces = cls.hitDieFaces;
-  const conMod = abilityModifier(getFinalScore("con"));
-
-  let rows = "";
-  for (let lvl = 1; lvl <= characterState.level; lvl++) {
-    const dice = characterState.hp.perLevel[lvl] || 0;
-    rows += `<tr class="border-b border-zinc-800">
-      <td class="py-1.5 pr-2">Level ${lvl} <span class="text-zinc-600">(d${faces})</span></td>
-      <td class="py-1.5 px-2">
-        <div class="flex items-center justify-center gap-1">
-          <button type="button" onclick="changeHpDice(${lvl},-1)" class="w-6 h-6 rounded-full bg-zinc-700 hover:bg-red-600 text-xs leading-none">-</button>
-          <span class="w-6 text-center font-semibold text-amber-300">${dice}</span>
-          <button type="button" onclick="changeHpDice(${lvl},1)" class="w-6 h-6 rounded-full bg-zinc-700 hover:bg-green-600 text-xs leading-none">+</button>
-        </div>
-      </td>
-      <td class="py-1.5 px-2 text-center text-emerald-400">${formatModifier(conMod)}</td>
-      <td class="py-1.5 px-2 text-center font-bold text-amber-300">${dice + conMod}</td>
-    </tr>`;
-  }
-  body.innerHTML = rows;
-  document.getElementById("hp-grand-total").textContent = getHpGrandTotal();
-}
-
-function getProficiencyBonus(level) { return Math.ceil(level / 4) + 1; }
-
-function computeAC() {
-  const dexMod = abilityModifier(getFinalScore("dex"));
-  const armor = armorList.find(a => a.name === characterState.choices.armor);
-  if (!armor) return 10 + dexMod;
-  if (armor.category === "light") return armor.ac + dexMod;
-  if (armor.category === "medium") return armor.ac + Math.min(dexMod, 2);
-  return armor.ac; // heavy / shield: tanpa DEX
-}
-
-/* ==========================================================================
-   SUMMARY & SPELLS
-   ========================================================================== */
-function addSpell() {
-  const input = document.getElementById("input-spell-name");
-  const name = input.value.trim();
-  if (!name) return;
-  characterState.spells.push(name);
-  input.value = "";
-  renderSpellList();
-}
-function removeSpell(idx) {
-  characterState.spells.splice(idx, 1);
-  renderSpellList();
-}
-function renderSpellList() {
-  const container = document.getElementById("spell-list");
-  if (characterState.spells.length === 0) {
-    container.innerHTML = '<p class="text-xs text-zinc-500 italic">Belum ada spell/cantrip ditambahkan.</p>';
-    return;
-  }
-  container.innerHTML = characterState.spells.map((s, i) =>
-    `<span class="inline-flex items-center gap-1 bg-zinc-800 border border-zinc-700 rounded-full px-3 py-1 text-xs mr-2 mb-2">
-      ${escapeHtml(s)} <button type="button" onclick="removeSpell(${i})" class="text-red-400 hover:text-red-300 font-bold">✕</button>
-    </span>`).join("");
-}
-
-function renderSummaryCards() {
-  const container = document.getElementById("summary-cards");
-  const st = characterState;
-  const pb = getProficiencyBonus(st.level);
-
-  const card = (label, value) => `
-    <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4">
-      <p class="text-xs uppercase text-zinc-500 mb-1">${label}</p>
-      <p class="font-bold text-lg">${escapeHtml(String(value || "-"))}</p>
-    </div>`;
-
-  const languages = ["Common", ...st.identity.languages.filter(Boolean)].join(", ");
-
-  container.innerHTML =
-    card("Nama Karakter", st.identity.name || "(Belum diisi)") +
-    card("Class / Level", `${st.class || "-"}${st.subclass ? " (" + st.subclass + ")" : ""} ${st.class ? "· Lv " + st.level : ""}`) +
-    card("Species", st.race || "(Belum dipilih)") +
-    card("Background", st.background || "(Belum dipilih)") +
-    card("Language", languages) +
-    card("Alignment", (ALIGNMENTS.find(a => a.code === st.identity.alignment) || {}).label || "-") +
-    card("Proficiency Bonus", formatModifier(pb)) +
-    card("Max HP", getHpGrandTotal());
-
-  document.getElementById("summary-ac").textContent = computeAC();
-  document.getElementById("summary-pb").textContent = formatModifier(pb);
-
-  const body = document.getElementById("summary-ability-body");
-  body.innerHTML = ABILITIES.map(a => {
-    const base = st.abilityScores[a.key];
-    const bonus = getTotalAbilityBonus(a.key);
-    const final = base + bonus;
-    return `<tr class="border-b border-zinc-800">
-      <td class="py-2 pr-4 font-semibold">${a.label}</td>
-      <td class="py-2 pr-4 text-center text-zinc-400">${base}</td>
-      <td class="py-2 pr-4 text-center text-emerald-400">${formatModifier(bonus)}</td>
-      <td class="py-2 pr-4 text-center text-amber-400 font-bold">${final}</td>
-      <td class="py-2 text-center">${formatModifier(abilityModifier(final))}</td>
-    </tr>`;
-  }).join("");
-}
-
-// Fungsi rekursif utama: mengubah struktur "entries" 5etools menjadi HTML.
-function parseEntries(entries) {
-  if (entries == null) return "";
-
-  if (typeof entries === "string") {
-    return `<p class="mb-2">${escapeHtml(cleanTagText(entries))}</p>`;
-  }
-
-  if (Array.isArray(entries)) {
-    return entries.map(e => parseEntries(e)).join("");
-  }
-
-  if (typeof entries === "object") {
-    const type = entries.type;
-
-    if (type === "list") {
-      const items = (entries.items || []).map(it => {
-        if (typeof it === "string") return `<li>${escapeHtml(cleanTagText(it))}</li>`;
-        // 5etools kadang pakai "entries" (array/nested) kadang "entry" (string tunggal) untuk item pendek.
-        const body = parseEntries(it.entries !== undefined ? it.entries : it.entry);
-        if (it.name) {
-          // "name" sudah sering diakhiri ":" di data sumber (mis. "Skill Proficiencies:") -> jangan tambah titik lagi.
-          const label = /[:.!?]$/.test(it.name) ? it.name : `${it.name}.`;
-          return `<li><strong>${escapeHtml(label)}</strong> ${body}</li>`;
-        }
-        return `<li>${body || parseEntries(it)}</li>`;
-      }).join("");
-      return `<ul class="list-disc list-inside mb-2 space-y-1">${items}</ul>`;
-    }
-
-    if (type === "item") {
-      const body = parseEntries(entries.entries !== undefined ? entries.entries : entries.entry);
-      const label = entries.name ? (/[:.!?]$/.test(entries.name) ? entries.name : `${entries.name}.`) : "";
-      return `<p class="mb-2">${label ? `<strong>${escapeHtml(label)}</strong> ` : ""}${body}</p>`;
-    }
-
-    if (type === "table") {
-      const head = (entries.colLabels || []).map(c => `<th class="px-2 py-1 text-left bg-zinc-800">${escapeHtml(cleanTagText(String(c)))}</th>`).join("");
-      const rows = (entries.rows || []).map(row =>
-        `<tr>${row.map(cell => `<td class="px-2 py-1">${typeof cell === "string" ? escapeHtml(cleanTagText(cell)) : parseEntries(cell)}</td>`).join("")}</tr>`
-      ).join("");
-      return `<div class="overflow-x-auto mb-3">
-        ${entries.caption ? `<p class="text-xs font-semibold text-zinc-400 mb-1">${escapeHtml(entries.caption)}</p>` : ""}
-        <table class="entry-table w-full text-xs border-collapse"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
-      </div>`;
-    }
-
-    // "entries" / "inset" / dst: object generik dengan properti "entries" (array/nested)
-    // atau "entry" (string tunggal) -- keduanya dipakai bergantian di data 5etools.
-    if (entries.entries !== undefined || entries.entry !== undefined) {
-      const heading = entries.name ? `<p class="font-semibold text-amber-300 mt-2 mb-1">${escapeHtml(entries.name)}</p>` : "";
-      return heading + parseEntries(entries.entries !== undefined ? entries.entries : entries.entry);
-    }
-
-    return "";
-  }
-
-  return "";
-}
-
-// Bersihkan tag inline 5etools, mis. {@spell Fireball|XPHB} -> "Fireball", {@dc 15} -> "DC 15"
-function cleanTagText(str) {
-  return String(str).replace(/\{@(\w+)\s+([^}]+)\}/g, (match, tag, content) => {
-    const parts = content.split("|");
-    switch (tag) {
-      case "dc": return `DC ${parts[0]}`;
-      case "hit": return `+${parts[0]}`;
-      case "damage": return parts[0];
-      case "chance": return `${parts[0]}%`;
-      case "recharge": return `Recharge ${parts[0] || 6}`;
-      default: return parts[0]; // nama tampilan untuk spell/item/condition/variantrule/skill/class/dst.
-    }
-  });
-}
-
-function renderTraitsNotebook() {
-  const container = document.getElementById("traits-notebook");
-  let html = "";
-
-  const race = raceDataMap[characterState.race];
-  if (race && race.raw && race.raw.entries) {
-    html += `<div class="mb-6">
-      <h4 class="text-amber-400 font-bold mb-2">🧬 Trait Species: ${escapeHtml(characterState.race)}</h4>
-      ${parseEntries(race.raw.entries)}
-    </div>`;
-  }
-
-  const bg = backgroundDataMap[characterState.background];
-  if (bg && bg.entries && bg.entries.length) {
-    html += `<div class="mb-6">
-      <h4 class="text-amber-400 font-bold mb-2">📜 Background: ${escapeHtml(characterState.background)}</h4>
-      ${parseEntries(bg.entries)}
-    </div>`;
-  }
-
-  const cls = classDataMap[characterState.class];
-  if (cls && cls.features && cls.features.length) {
-    const visible = cls.features.filter(f => f.level <= characterState.level);
-    if (visible.length) {
-      html += `<div class="mb-6">
-        <h4 class="text-amber-400 font-bold mb-2">⚔ Class Features (Level 1-${characterState.level})</h4>`;
-      visible.forEach(f => {
-        html += `<div class="mb-3 pl-3 border-l-2 border-zinc-700">
-          <p class="font-semibold text-sm text-zinc-200 mb-1">Lv.${f.level} — ${escapeHtml(f.name)}</p>
-          ${parseEntries(f.entries)}
-        </div>`;
-      });
-      html += `</div>`;
-    }
-  }
-
-  container.innerHTML = html || '<p class="text-sm text-zinc-500 italic">Pilih Species, Background, dan Class dulu di P1 untuk melihat penjelasan trait di sini.</p>';
-}
-
-function renderNextLevelPreview() {
-  const el = document.getElementById("next-level-preview");
-  const cls = classDataMap[characterState.class];
-
-  if (!cls) { el.textContent = "Pilih Class terlebih dahulu untuk melihat pratinjau level berikutnya."; return; }
-  if (characterState.level >= 20) { el.textContent = "Karaktermu sudah di Level maksimum (20)."; return; }
-
-  const nextLevel = characterState.level + 1;
-  const nextFeatures = (cls.features || []).filter(f => f.level === nextLevel);
-
-  if (nextFeatures.length === 0) {
-    el.textContent = `Di Level ${nextLevel}, tidak ada Class Feature baru dari data yang tercatat (kemungkinan Ability Score Improvement / pilihan subclass tambahan).`;
-    return;
-  }
-  el.innerHTML = `Di <strong>Level ${nextLevel}</strong>, karaktermu akan mendapatkan: <strong class="text-amber-400">${nextFeatures.map(f => escapeHtml(f.name)).join(", ")}</strong>.`;
-}
-
-function exportCharacterJSON() {
-  const dataStr = JSON.stringify(characterState, null, 2);
-  const blob = new Blob([dataStr], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  const safeName = (characterState.identity.name || "karakter").trim().replace(/[^a-z0-9]+/gi, "_") || "karakter";
-  a.href = url;
-  a.download = `${safeName}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
-}
-
-/* ==========================================================================
-   REFRESH TERPUSAT — dipanggil setiap ada perubahan state apa pun
-   ========================================================================== */
-function refreshAll() {
-  updateAbilityTable();
-  renderHpTable();
-  renderClassFeatureChoicesUI();
-  renderFeatOptionsUI();
-  renderSummaryCards();
-  renderTraitsNotebook();
-  renderNextLevelPreview();
-}
-
-/* ==========================================================================
-   WIZARD NAVIGATION
-   ========================================================================== */
-function goToStep(step) { currentStep = step; renderStep(); }
-
-function nextStep() {
-  if (!validateStep(currentStep)) return;
-  if (currentStep < TOTAL_STEPS) { currentStep++; renderStep(); }
-}
-
-function prevStep() {
-  if (currentStep > 1) { currentStep--; renderStep(); }
-}
-
-function validateStep(step) {
-  if (step === 1 && !characterState.identity.name.trim()) {
-    alert("Isi Nama Karakter terlebih dahulu sebelum melanjutkan.");
-    return false;
-  }
-  if (step === 1 && (!characterState.race || !characterState.class)) {
-    alert("Pilih Species dan Class terlebih dahulu sebelum melanjutkan.");
-    return false;
-  }
-  return true;
-}
-
-function renderStep() {
-  document.querySelectorAll(".step-panel").forEach(panel => panel.classList.remove("active"));
-  document.getElementById(`panel-${currentStep}`).classList.add("active");
-
-  document.querySelectorAll(".tab-btn").forEach(btn => {
-    const step = parseInt(btn.dataset.step, 10);
-    btn.classList.toggle("active", step === currentStep);
-    btn.classList.toggle("completed", step < currentStep);
-  });
-
-  document.getElementById("btn-prev").disabled = currentStep === 1;
-  document.getElementById("btn-next").disabled = currentStep === TOTAL_STEPS;
-
-  document.getElementById("step-indicator").textContent = `Step ${currentStep} dari ${TOTAL_STEPS}`;
-  refreshAll();
-}
-
-init();
-</script>
+<script src="js/00-constants.js"></script>
+<script src="js/01-utils.js"></script>
+<script src="js/10-repository.js"></script>
+<script src="js/20-rules-engine.js"></script>
+<script src="js/30-state.js"></script>
+<script src="js/40-view-basics.js"></script>
+<script src="js/41-view-stats-skills.js"></script>
+<script src="js/42-view-level.js"></script>
+<script src="js/43-view-equipment.js"></script>
+<script src="js/44-view-spells.js"></script>
+<script src="js/45-view-summary.js"></script>
+<script src="js/50-app.js"></script>
+<script>init();</script>
 </body>
 </html>
