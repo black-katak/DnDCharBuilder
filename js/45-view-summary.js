@@ -21,7 +21,7 @@ function renderCompanions() {
       return `<div class="text-sm text-zinc-400">⏳ Memuat stat block <strong>${escapeHtml(r.name)}</strong> ${escapeHtml(from)}...</div>`;
     }
     const mon = creatureCache[key];
-    if (!mon) return `<div class="text-sm text-zinc-400">${escapeHtml(r.name)} <span class="text-xs text-zinc-600">${escapeHtml(from)} — stat block tidak tersedia.</span></div>`;
+    if (!mon) return `<div class="text-sm text-zinc-400">${escapeHtml(r.name)} <span class="text-xs text-zinc-400">${escapeHtml(from)}, stat block tidak tersedia.</span></div>`;
     const companionLike = !!(mon.summonedByClass || mon.summonedBySpell);
     return `<details ${companionLike ? "open" : ""} class="bg-zinc-800/60 border ${companionLike ? "border-emerald-800/60" : "border-zinc-700"} rounded-lg px-3 py-2">
       <summary class="cursor-pointer text-sm"><span class="font-semibold">${companionLike ? "🐾 " : ""}${escapeHtml(mon.name)}</span>
@@ -267,7 +267,7 @@ function renderFeatsSummary() {
     const line = compactBenefitLine(f.meta.entries);
     const summary = `<span class="font-semibold text-zinc-100">${escapeHtml(f.name)}</span>
       ${cat ? `<span class="text-[10px] uppercase tracking-wide text-amber-400/80 ml-1">${escapeHtml(cat)}</span>` : ""}
-      <span class="text-[10px] text-zinc-600 ml-1">dari ${escapeHtml(f.from.join(", "))}</span>
+      <span class="text-[10px] text-zinc-400 ml-1">dari ${escapeHtml(f.from.join(", "))}</span>
       <span class="block text-xs text-zinc-400 mt-0.5">${escapeHtml(line)}</span>`;
     return foldable(`feat:${f.name}`, summary, parseEntries(f.meta.entries), false);
   }).join("");
@@ -300,14 +300,14 @@ function renderTraitsNotebook() {
     html += foldable("auto",
       `<span class="font-bold text-emerald-400">✅ Didapat Otomatis</span>
        <span class="text-xs text-zinc-500 ml-1">(${autoGrants.length} sumber)</span>
-       <span class="block text-xs text-zinc-500 mt-0.5">Melekat begitu Class/Species/Background dipilih — tidak ada slot yang perlu diisi.</span>`,
+       <span class="block text-xs text-zinc-500 mt-0.5">Melekat begitu Class/Species/Background dipilih, tidak ada slot yang perlu diisi.</span>`,
       body, true);
   }
 
   const race = raceDataMap[characterState.race];
   if (race) {
     const resolved = getResolvedRace();
-    const variantSuffix = characterState.choices.speciesVariant ? ` — ${characterState.choices.speciesVariant}` : "";
+    const variantSuffix = characterState.choices.speciesVariant ? `, ${characterState.choices.speciesVariant}` : "";
     const traitNames = ((resolved && resolved.entries) || []).map(e => e && e.name).filter(Boolean);
     html += foldable("species",
       secTitle("🧬", `Trait Species: ${characterState.race}${variantSuffix}`, traitNames.length, traitNames.join(", ")),
@@ -327,7 +327,7 @@ function renderTraitsNotebook() {
     const visible = cls.features.filter(f => f.level <= characterState.level);
     if (visible.length) {
       const body = visible.map(f => featureFold(`clsfeat:${f.level}:${f.name}`,
-        `Lv.${f.level} — ${escapeHtml(f.name)}`, f.entries, renderChosenOptionsHtml(f))).join("");
+        `Lv.${f.level}, ${escapeHtml(f.name)}`, f.entries, renderChosenOptionsHtml(f))).join("");
       html += foldable("classfeatures",
         secTitle("⚔", `Class Features (Level 1-${characterState.level})`, visible.length, visible.map(f => f.name).join(", ")),
         body);
@@ -340,7 +340,7 @@ function renderTraitsNotebook() {
     const visibleSub = subclassMeta.features.filter(f => f.level <= characterState.level);
     if (visibleSub.length) {
       const body = visibleSub.map(f => featureFold(`subfeat:${f.level}:${f.name}`,
-        `Lv.${f.level} — ${escapeHtml(f.name)}`, f.entries, renderChosenOptionsHtml(f))).join("");
+        `Lv.${f.level}, ${escapeHtml(f.name)}`, f.entries, renderChosenOptionsHtml(f))).join("");
       html += foldable("subclassfeatures",
         secTitle("🛠", `Fitur Subclass: ${characterState.subclass} (Level 1-${characterState.level})`, visibleSub.length, visibleSub.map(f => f.name).join(", ")),
         body);
@@ -391,7 +391,7 @@ function renderTraitsNotebook() {
       <p class="text-xs uppercase text-zinc-500 mt-3 mb-1">${lvl === "0" ? "Cantrips" : "Level " + lvl}</p>
       ${list.map(name => {
         const spell = spellsByName[name.toLowerCase()];
-        if (!spell) return `<p class="text-sm text-zinc-500 italic mb-2">${escapeHtml(name)} — detail tidak tersedia.</p>`;
+        if (!spell) return `<p class="text-sm text-zinc-500 italic mb-2">${escapeHtml(name)}, detail tidak tersedia.</p>`;
         return foldable(`spellnb:${spell.name}`,
           `<span class="font-semibold text-sm text-zinc-100">${escapeHtml(spell.name)}</span>
            <span class="block text-[11px] text-zinc-500 mt-0.5">${escapeHtml(formatSpellMeta(spell))}</span>

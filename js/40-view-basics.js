@@ -21,7 +21,7 @@ function renderBackgroundFeatSelect() {
     select.disabled = false;
     populateFeatSelect("select-feat", names.map(name => ({ name })), "-- Belum dipilih --");
     select.value = characterState.choices.feat || "";
-    if (note) note.textContent = `Pilih 1 feat ${bg.featCategories.map(c => FEAT_CATEGORY_LABELS[c] || c).join("/")} — pilihan dari Background ${characterState.background}.`;
+    if (note) note.textContent = `Pilih 1 feat ${bg.featCategories.map(c => FEAT_CATEGORY_LABELS[c] || c).join("/")}, pilihan dari Background ${characterState.background}.`;
     return;
   }
 
@@ -32,7 +32,7 @@ function renderBackgroundFeatSelect() {
   select.value = fixed || "";
   select.disabled = true; // dikunci: feat sudah ditentukan Background, bukan pilihan pemain
   if (note) note.textContent = !bg ? "Pilih Background di P1 dulu."
-    : fixed ? `🔒 Terkunci — ditentukan oleh Background ${characterState.background}.`
+    : fixed ? `🔒 Terkunci, ditentukan oleh Background ${characterState.background}.`
     : `Background ${characterState.background} tidak memberi feat.`;
 }
 

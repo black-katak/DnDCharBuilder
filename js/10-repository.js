@@ -338,7 +338,7 @@ async function loadRaceData() {
     onRaceChange(select.value);
   } catch (err) {
     console.warn("[loadRaceData] gagal, memakai data bawaan.", err);
-    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools — memakai data Species bawaan (offline).";
+    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools, memakai data Species bawaan (offline).";
   }
 }
 
@@ -591,7 +591,7 @@ async function loadClassData() {
 
   if (Object.keys(newMap).length === 0) {
     console.warn("[loadClassData] semua fetch class gagal.");
-    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools — memakai data Class bawaan (offline).";
+    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools, memakai data Class bawaan (offline).";
     return;
   }
 
@@ -855,7 +855,7 @@ async function loadBackgroundData() {
     onBackgroundChange(select.value);
   } catch (err) {
     console.warn("[loadBackgroundData] gagal, memakai data bawaan.", err);
-    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools — memakai data Background bawaan (offline).";
+    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools, memakai data Background bawaan (offline).";
   }
 }
 
@@ -956,7 +956,7 @@ async function loadFeatData() {
     if (characterState.background) onBackgroundChange(characterState.background);
   } catch (err) {
     console.warn("[loadFeatData] gagal.", err);
-    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools — pilihan Feat tidak tersedia (offline).";
+    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools, pilihan Feat tidak tersedia (offline).";
   }
 }
 
@@ -1028,7 +1028,7 @@ async function loadEquipmentData() {
     console.warn("[loadEquipmentData] gagal.", err);
     armorList = []; weaponList = [];
     populateArmorSelect(); renderWeaponsUI();
-    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools — data Armor/Weapon tidak tersedia (offline).";
+    if (status) status.textContent = "⚠ Gagal memuat dari 5e.tools, data Armor/Weapon tidak tersedia (offline).";
   }
 }
 

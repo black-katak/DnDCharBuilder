@@ -48,7 +48,7 @@ function renderLevelProgression() {
         specs.forEach(spec => {
           const chosen = characterState.choices.levelChoices[spec.key] || "";
           if (spec.options.length === 0) {
-            html += ` <span class="text-zinc-500">— butuh pilihan ${escapeHtml(spec.kind)}, tapi datanya belum tersedia.</span>`;
+            html += ` <span class="text-zinc-500">(butuh pilihan ${escapeHtml(spec.kind)}, tapi datanya belum tersedia)</span>`;
             return;
           }
           // skill/expertise yang sudah dipakai slot lain tidak boleh dipilih lagi
@@ -148,7 +148,7 @@ function renderFeatOptionsUI() {
     };
     const dupReason = o => o.v.startsWith("spell:") ? " (sudah kamu punya)" : " (sudah diambil)";
     div.innerHTML = `
-      <label class="block text-xs font-semibold mb-1" title="${escapeHtml(formatFeatTooltip(spec.feat))}">${escapeHtml(spec.feat)} — ${escapeHtml(spec.label)}</label>
+      <label class="block text-xs font-semibold mb-1" title="${escapeHtml(formatFeatTooltip(spec.feat))}">${escapeHtml(spec.feat)}, ${escapeHtml(spec.label)}</label>
       <select data-feat-key="${escapeHtml(spec.key)}" title="${escapeHtml(current ? optionTip(current) : "Arahkan kursor ke pilihan untuk melihat penjelasannya")}"
         class="feat-option-select w-full bg-zinc-900 border ${current ? "border-zinc-600" : "border-amber-600/70"} rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
         <option value="">-- Belum dipilih --</option>

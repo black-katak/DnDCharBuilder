@@ -51,7 +51,7 @@ function populateSelect(id, options) {
 
 
 /* ==========================================================================
-   REFRESH TERPUSAT — dipanggil setiap ada perubahan state apa pun
+   REFRESH TERPUSAT, dipanggil setiap ada perubahan state apa pun
    ========================================================================== */
 function refreshAll() {
   renderGeneration++; // buang memo per-render (getAllTakenSkills dkk.)
@@ -133,6 +133,9 @@ function initTooltips() {
     if (el) { e.preventDefault(); show(el); }
     else if (current && !e.target.closest("[data-tip]")) hide();
   });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && current) { hide(); current.blur(); }
+  });
   window.addEventListener("scroll", hide, true);
 }
 
@@ -206,7 +209,7 @@ function choiceHintHtml(text, { max = 260, cls = "" } = {}) {
 
 // Placeholder saat belum ada yang dipilih -- supaya pemain tahu penjelasan akan muncul.
 function choiceHintEmpty(what) {
-  return `<p class="text-[11px] text-zinc-600 italic leading-snug mt-1">Pilih ${escapeHtml(what)} — penjelasannya muncul di sini.</p>`;
+  return `<p class="text-[11px] text-zinc-400 italic leading-snug mt-1">Pilih ${escapeHtml(what)}, penjelasannya muncul di sini.</p>`;
 }
 
 
@@ -278,7 +281,7 @@ function watchDataStatus() {
     const texts = ids.map(id => (document.getElementById(id) || {}).textContent || "");
     const failed = texts.filter(t => t.startsWith("⚠")).length;
     const done = texts.filter(t => t.startsWith("✓")).length;
-    summary.textContent = failed ? `⚠ ${failed} sumber data gagal dimuat — klik untuk detail`
+    summary.textContent = failed ? `⚠ ${failed} sumber data gagal dimuat, klik untuk detail`
       : done === ids.length ? `📡 Data 5e.tools siap (${done}/${ids.length})`
       : `⏳ Memuat data 5e.tools… (${done}/${ids.length})`;
     summary.classList.toggle("text-amber-400", failed > 0);
@@ -322,7 +325,7 @@ let toastTimer = null;
 
 function showToast(message, focusId) {
   const el = document.getElementById("toast");
-  if (!el) { alert(message); return; }
+  if (!el) return;
   el.textContent = message;
   el.hidden = false;
   clearTimeout(toastTimer);

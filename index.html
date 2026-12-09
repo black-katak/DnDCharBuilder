@@ -84,10 +84,10 @@
   <!-- Header -->
   <header class="mb-3">
     <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-amber-500">⚔ D&amp;D 5e Character Builder</h1>
-    <p class="text-zinc-400 mt-1 text-xs sm:text-sm">Buat karakter aturan 2024 langkah demi langkah — data resmi dari 5e.tools, sesuai daftar buku DM.</p>
+    <p class="text-zinc-400 mt-1 text-xs sm:text-sm">Buat karakter aturan 2024 langkah demi langkah, data resmi dari 5e.tools, sesuai daftar buku DM.</p>
   </header>
 
-  <!-- Navigasi langkah (PREV / P1..Summary / NEXT) — menempel di atas saat halaman di-scroll.
+  <!-- Navigasi langkah (PREV / P1..Summary / NEXT), menempel di atas saat halaman di-scroll.
        Badge angka pada tab = jumlah pilihan wajib yang belum diisi (lihat getStepStatus()). -->
   <nav id="step-nav" aria-label="Langkah pembuatan karakter"
     class="sticky top-0 z-30 -mx-4 px-4 py-1.5 mb-5 bg-zinc-900/95 backdrop-blur border-b border-zinc-800">
@@ -152,7 +152,7 @@
               class="flex-1 min-w-0 h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-bold whitespace-nowrap disabled:opacity-40">⬆ LEVEL UP</button>
           </div>
           <p id="level-up-notice" class="text-xs text-emerald-400 mt-1"></p>
-          <p class="text-[11px] text-zinc-500 mt-1">Subclass dipilih di <strong>P 4 · Level</strong> — muncul otomatis begitu karakter mencapai Level 3.</p>
+          <p class="text-[11px] text-zinc-500 mt-1">Subclass dipilih di <strong>P 4 · Level</strong>, muncul otomatis begitu karakter mencapai Level 3.</p>
         </div>
 
         <div class="min-w-0">
@@ -236,7 +236,7 @@
           <span><span id="points-remaining" class="text-2xl font-extrabold text-amber-400">27</span> <span class="text-zinc-500 text-sm">/ 27</span></span>
         </div>
         <div class="mt-2 h-1.5 bg-zinc-800 rounded-full overflow-hidden" aria-hidden="true">
-          <div id="points-bar" class="h-full bg-amber-500 rounded-full transition-all duration-200" style="width: 0%"></div>
+          <div id="points-bar" class="h-full bg-amber-500 rounded-full transition-all duration-200" style="width: 100%"></div>
         </div>
       </div>
 
@@ -254,13 +254,13 @@
         </table>
       </div>
       <p class="text-xs text-zinc-500 mt-2">
-        Catatan: pada aturan PHB 2024 (XPHB), Species tidak lagi memberi bonus ability score tetap —
+        Catatan: pada aturan PHB 2024 (XPHB), Species tidak lagi memberi bonus ability score tetap,
         bonus berasal dari Background. Kolom <strong>Bonus</strong> di atas menjumlahkan bonus Species + Background.
       </p>
 
       <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mt-6">
         <p class="font-bold mb-1">🩸 Hit Points</p>
-        <p class="text-xs text-zinc-500 mb-3">Level 1 default max Hit Die. Level berikutnya default rata-rata (dibulatkan ke atas) — tiap baris bisa diubah manual (+/-) kalau mau dadu di-roll sungguhan.</p>
+        <p class="text-xs text-zinc-500 mb-3">Level 1 default max Hit Die. Level berikutnya default rata-rata (dibulatkan ke atas), tiap baris bisa diubah manual (+/-) kalau mau dadu di-roll sungguhan.</p>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead>
@@ -337,7 +337,7 @@
             onchange="onSpeciesFeatChange(this.value)">
             <option value="">-- Tidak ada --</option>
           </select>
-          <p id="species-feat-note" class="text-xs text-zinc-600 mt-1 italic">Sebagian besar Species 2024 tidak memberi feat tambahan (kecuali mis. trait Versatile milik Human).</p>
+          <p id="species-feat-note" class="text-xs text-zinc-400 mt-1 italic">Sebagian besar Species 2024 tidak memberi feat tambahan (kecuali mis. trait Versatile milik Human).</p>
         </div>
 
         <div>
@@ -439,7 +439,7 @@
     <section class="step-panel" id="panel-6">
       <h2 class="text-xl font-bold text-amber-400 mb-1">P 6 · Spells</h2>
       <p class="text-zinc-400 text-sm mb-2">Daftar spell dikelompokkan per level (ala AideDD). Jumlah slot dihitung dari progresi class-mu; tombol <strong>+</strong> untuk menambah baris, <strong>−</strong> untuk menghapus. Spell yang sudah otomatis kamu punya ditandai "(sudah kamu punya)" dan tidak bisa dipilih dobel.</p>
-      <p class="text-zinc-400 text-sm mb-4">Setiap level spell punya baris <strong class="text-amber-400">💡 Saran</strong> sendiri — dihitung dari daftar spell class-mu, jadi tiap class dapat saran berbeda. Spell berlabel <strong class="text-amber-400">★</strong> mengisi peran yang belum kamu punya. Arti ikon peran:
+      <p class="text-zinc-400 text-sm mb-4">Setiap level spell punya baris <strong class="text-amber-400">💡 Saran</strong> sendiri, dihitung dari daftar spell class-mu, jadi tiap class dapat saran berbeda. Spell berlabel <strong class="text-amber-400">★</strong> mengisi peran yang belum kamu punya. Arti ikon peran:
         <span class="whitespace-nowrap" title="Melukai musuh (attack roll atau saving throw + damage).">⚔ Serangan</span> ·
         <span class="whitespace-nowrap" title="Memulihkan HP atau memberi Temporary HP.">✚ Penyembuh</span> ·
         <span class="whitespace-nowrap" title="Menimpakan kondisi seperti Charmed, Restrained, atau Prone.">🌀 Kontrol</span> ·
@@ -518,7 +518,7 @@
       </div>
 
       <div class="bg-zinc-900 border border-zinc-700 rounded-lg p-4 mb-6">
-        <p class="font-bold mb-1">🎯 Skills <span class="text-xs text-zinc-500 font-normal">(✔ proficient · ★ expertise — angka siap disalin ke char sheet)</span></p>
+        <p class="font-bold mb-1">🎯 Skills <span class="text-xs text-zinc-500 font-normal">(✔ proficient · ★ expertise, angka siap disalin ke char sheet)</span></p>
         <div id="summary-skills" class="grid sm:grid-cols-2 gap-x-6 gap-y-1 mt-2"></div>
       </div>
 
@@ -577,7 +577,7 @@
             <button type="button" onclick="setAllFolds(false)" class="px-2.5 py-1.5 rounded bg-zinc-700 hover:bg-zinc-600 text-xs font-semibold">Tutup semua</button>
           </div>
         </div>
-        <p class="text-xs text-zinc-500 mb-3">Tiap bagian dilipat supaya ringkas — baris abu-abu di bawah judul sudah memberi isinya sekilas; tap judulnya untuk membaca teks lengkap.</p>
+        <p class="text-xs text-zinc-500 mb-3">Tiap bagian dilipat supaya ringkas, baris abu-abu di bawah judul sudah memberi isinya sekilas; tap judulnya untuk membaca teks lengkap.</p>
         <div id="traits-notebook" class="text-sm text-zinc-300 leading-relaxed"></div>
       </div>
 
@@ -598,7 +598,7 @@
   </main>
 
   <footer class="mt-4 text-center">
-    <p class="text-xs text-zinc-600" id="step-indicator"></p>
+    <p class="text-xs text-zinc-400" id="step-indicator"></p>
     <!-- Status pemuatan data 5e.tools: diringkas di sini (bukan di bawah tiap field); terbuka otomatis kalau ada yang gagal -->
     <details id="data-status" class="mt-2 inline-block text-left max-w-full">
       <summary id="data-status-summary" class="chev cursor-pointer text-xs text-zinc-500 hover:text-zinc-300">⏳ Memuat data 5e.tools…</summary>

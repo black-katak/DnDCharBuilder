@@ -85,7 +85,7 @@ function renderSkillSlots(containerId, fromList, count, getArr, setArr) {
     ${selected ? choiceHintHtml(skillTip(selected), { max: 180 }) : choiceHintEmpty(`skill ${slot + 1}`)}`;
 
     const select = wrap.querySelector("select");
-    select.title = selected ? skillTip(selected) : "Pilih skill — arahkan kursor ke pilihan untuk melihat penjelasannya. Skill yang sudah diambil di sumber lain otomatis tidak bisa dipilih lagi (tidak bisa dobel).";
+    select.title = selected ? skillTip(selected) : "Pilih skill, arahkan kursor ke pilihan untuk melihat penjelasannya. Skill yang sudah diambil di sumber lain otomatis tidak bisa dipilih lagi (tidak bisa dobel).";
     select.addEventListener("change", () => {
       const arr = [...getArr()];
       arr[slot] = select.value;
@@ -115,7 +115,7 @@ function renderSkillsTable() {
       <span class="flex items-center gap-2">
         <span class="${isExp ? "text-amber-400" : isProf ? "text-emerald-400" : "text-zinc-700"}">${isExp ? "★" : isProf ? "✔" : "○"}</span>
         <span class="${isProf ? "font-semibold" : "text-zinc-400"}">${s.label}</span>
-        <span class="text-[10px] text-zinc-600 uppercase">${s.ability}</span>
+        <span class="text-[10px] text-zinc-400 uppercase">${s.ability}</span>
         ${isExp ? '<span class="text-[9px] bg-amber-600 text-white px-1 rounded">EXP</span>' : ""}
       </span>
       <span class="font-bold ${isProf ? "text-amber-400" : "text-zinc-500"}">${formatModifier(total)}</span>
@@ -333,7 +333,7 @@ function renderHpTable() {
   for (let lvl = 1; lvl <= characterState.level; lvl++) {
     const dice = characterState.hp.perLevel[lvl] || 0;
     rows += `<tr class="border-b border-zinc-800">
-      <td class="py-1.5 pr-2">Level ${lvl} <span class="text-zinc-600">(d${faces})</span></td>
+      <td class="py-1.5 pr-2">Level ${lvl} <span class="text-zinc-400">(d${faces})</span></td>
       <td class="py-1.5 px-2">
         <div class="flex items-center justify-center gap-1">
           <button type="button" onclick="changeHpDice(${lvl},-1)" aria-label="Kurangi dadu HP level ${lvl}" class="w-7 h-7 rounded-full bg-zinc-700 hover:bg-red-600 text-sm font-bold leading-none">-</button>

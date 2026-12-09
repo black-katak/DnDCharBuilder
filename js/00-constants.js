@@ -329,7 +329,7 @@ const GLOSSARY = {
   lineage: "Sebagian Species punya varian (Lineage/Ancestry/Legacy) yang mengubah 1–2 trait, mis. Elf: Drow/High Elf/Wood Elf. Wajib dipilih kalau muncul.",
   size: "Ukuran tubuh (Small/Medium). Untuk sebagian Species kamu bebas memilih; efeknya kecil di permainan (mis. muat di tempat sempit).",
   background: "Background = latar belakang sebelum berpetualang (Sage, Soldier...). Aturan 2024: memberi 2 skill, 1 feat awal (Origin feat), dan bonus ability score.",
-  language: "Semua karakter bisa bahasa Common. Pilih 2 bahasa tambahan — berguna untuk berbicara dengan NPC atau makhluk tertentu.",
+  language: "Semua karakter bisa bahasa Common. Pilih 2 bahasa tambahan, berguna untuk berbicara dengan NPC atau makhluk tertentu.",
   alignment: "Alignment = kompas moral karakter (Lawful–Chaotic, Good–Evil). Tidak mengubah angka apa pun, hanya panduan roleplay.",
   pointbuy: "Point Buy: semua ability mulai dari 8 dan kamu punya 27 poin untuk menaikkannya (maks 15). Skor tinggi makin mahal (14→15 = 2 poin).",
   abilityBonus: "Bonus dari Background (aturan 2024): +2 ke satu ability dan +1 ke ability lain, ATAU +1 ke tiga ability. Atur dengan tombol +/- di kolom ini.",
@@ -342,7 +342,7 @@ const GLOSSARY = {
   speed: "Speed = jarak jalan per giliran, dalam feet. 30 ft ≈ 6 kotak di peta grid.",
   passive: "Passive Perception = 10 + bonus Perception. Dipakai DM untuk menentukan apakah kamu menyadari sesuatu tanpa melempar dadu.",
   senses: "Senses tambahan di luar penglihatan normal. Darkvision = bisa melihat dalam gelap (biasanya hitam-putih) sampai jarak tertentu. Blindsight = bisa 'melihat' tanpa mata sampai jarak tertentu, menembus kegelapan/buta. Digabung dari Species dan fitur subclass yang memberinya secara permanen (bukan yang sifatnya pilihan sementara).",
-  save: "Saving Throw = lemparan d20 untuk menahan efek (racun, sihir, jebakan). Class memberi proficiency di 2 ability (✔) — bonusnya modifier + Proficiency Bonus.",
+  save: "Saving Throw = lemparan d20 untuk menahan efek (racun, sihir, jebakan). Class memberi proficiency di 2 ability (✔), bonusnya modifier + Proficiency Bonus.",
   skill: "Skill = kemampuan spesifik (Stealth, Persuasion...). Bonus = modifier ability terkait, ditambah Proficiency Bonus kalau kamu proficient (✔).",
   expertise: "Expertise (★) = Proficiency Bonus dihitung DUA kali untuk skill tersebut.",
   feat: "Feat = kemampuan khusus tambahan. Didapat dari Background (Origin feat), sebagian Species (mis. Human), dan pilihan saat Ability Score Improvement.",
@@ -387,12 +387,12 @@ const SKILL_INFO = {
 
 
 const ABILITY_INFO = {
-  str: "Strength (STR): kekuatan fisik — serangan melee, Athletics, daya angkut.",
-  dex: "Dexterity (DEX): kelincahan — AC, Initiative, serangan ranged/finesse, Stealth.",
-  con: "Constitution (CON): daya tahan — menambah HP tiap level dan menjaga Concentration spell.",
-  int: "Intelligence (INT): kecerdasan — sihir Wizard/Artificer, Arcana, Investigation.",
-  wis: "Wisdom (WIS): kepekaan — sihir Cleric/Druid/Ranger, Perception, Insight.",
-  cha: "Charisma (CHA): karisma — sihir Bard/Sorcerer/Warlock/Paladin, Persuasion."
+  str: "Strength (STR): kekuatan fisik, serangan melee, Athletics, daya angkut.",
+  dex: "Dexterity (DEX): kelincahan, AC, Initiative, serangan ranged/finesse, Stealth.",
+  con: "Constitution (CON): daya tahan, menambah HP tiap level dan menjaga Concentration spell.",
+  int: "Intelligence (INT): kecerdasan, sihir Wizard/Artificer, Arcana, Investigation.",
+  wis: "Wisdom (WIS): kepekaan, sihir Cleric/Druid/Ranger, Perception, Insight.",
+  cha: "Charisma (CHA): karisma, sihir Bard/Sorcerer/Warlock/Paladin, Persuasion."
 };
 
 
@@ -420,11 +420,11 @@ const LANGUAGE_INFO = {
 
 
 const STEP_TIPS = {
-  1: ["Isi nama, lalu pilih Class — ini yang paling menentukan gaya bermainmu.", "Pilih Species (dan Lineage/Size kalau muncul pilihannya).", "Pilih Background: otomatis memberi 2 skill, 1 feat, dan bonus ability.", "Tiap kali kamu memilih sesuatu, penjelasannya langsung muncul sebagai teks di bawah dropdown-nya — jadi tidak perlu hover (penting di HP).", "Tap ikon ⓘ untuk penjelasan istilah."],
+  1: ["Isi nama, lalu pilih Class, ini yang paling menentukan gaya bermainmu.", "Pilih Species (dan Lineage/Size kalau muncul pilihannya).", "Pilih Background: otomatis memberi 2 skill, 1 feat, dan bonus ability.", "Tiap kali kamu memilih sesuatu, penjelasannya langsung muncul sebagai teks di bawah dropdown-nya, jadi tidak perlu hover (penting di HP).", "Tap ikon ⓘ untuk penjelasan istilah."],
   2: ["Naikkan ability terpenting class-mu dulu (lihat 'Ability utama' di bawah pilihan Class).", "Pakai tombol +/- di kolom Bonus untuk membagi bonus dari Background.", "Belum yakin? Taruh 15 di ability utama dan 14 di CON supaya HP tebal."],
   3: ["Isi slot skill dari Class (dan Species kalau ada). Skill yang sudah dimiliki dari sumber lain otomatis ditandai \"(sudah diambil)\" dan tidak bisa dipilih lagi -- jadi tidak akan pernah dobel.", "Opsi berlabel ★ = disarankan, karena memakai Ability Utama class-mu.", "Perception, Stealth, dan Insight termasuk skill yang paling sering dipakai.", "Skill yang dipilih langsung dijelaskan di bawah dropdown-nya; arahkan kursor ke baris tabel untuk rincian bonusnya."],
-  4: ["Kotak berbingkai oranye = pilihan wajib yang belum diisi.", "Subclass muncul di Level 3. Tekan LEVEL UP di P1 untuk naik level.", "Arahkan kursor ke NAMA FITUR (bergaris putus-putus) untuk membaca efek fitur itu, dan ke label di sebelah kiri dropdown untuk tahu jenis pilihannya.", "Begitu sebuah pilihan diambil, efek lengkapnya tampil sebagai teks di bawah dropdown-nya — termasuk Eldritch Invocation, Metamagic, Maneuver, feat, subclass, dan daftar spell. Tidak perlu hover.", "Pilihan berlabel \"⚠ syarat Level N\" belum memenuhi syarat di level sekarang; tetap ditampilkan supaya kamu tahu apa yang menunggu di level berikutnya."],
+  4: ["Kotak berbingkai oranye = pilihan wajib yang belum diisi.", "Subclass muncul di Level 3. Tekan LEVEL UP di P1 untuk naik level.", "Arahkan kursor ke NAMA FITUR (bergaris putus-putus) untuk membaca efek fitur itu, dan ke label di sebelah kiri dropdown untuk tahu jenis pilihannya.", "Begitu sebuah pilihan diambil, efek lengkapnya tampil sebagai teks di bawah dropdown-nya, termasuk Eldritch Invocation, Metamagic, Maneuver, feat, subclass, dan daftar spell. Tidak perlu hover.", "Pilihan berlabel \"⚠ syarat Level N\" belum memenuhi syarat di level sekarang; tetap ditampilkan supaya kamu tahu apa yang menunggu di level berikutnya."],
   5: ["Klik '+ Tambah paket' untuk dapat uang dan barang awal sekaligus (masuk ke Inventory).", "Baru pilih armor & senjata yang benar-benar dipakai. Kelompok \"✓ Direkomendasikan\" = class-mu mahir; \"⚠ Lainnya\" tetap boleh dipilih, cuma efeknya lebih lemah -- ini bukan aturan yang melarang, cuma saran.", "Centang Shield kalau dipakai -- tanpa Armor Training Shield, +2 AC-nya tidak berlaku."],
   6: ["Cantrip bisa dipakai terus tanpa slot; spell level 1+ memakai Spell Slot.", "Tiap level spell punya baris 💡 Saran sendiri: peran yang ADA di daftar spell class-mu tapi belum kamu punya. Jadi Cleric disarankan ambil ✚ Penyembuh, Wizard tidak -- sarannya ikut class, bukan daftar seragam.", "Ikon peran di depan nama spell: ⚔ Serangan · ✚ Penyembuh · 🌀 Kontrol · 💥 Area · 🛡 Pertahanan · 🔧 Utility.", "Spell berlabel ★ dan ada di grup \"★ Disarankan\" = mengisi peran yang belum kamu punya. Begitu perannya terisi, tandanya hilang sendiri.", "Spell yang sudah otomatis kamu punya (dari fitur/feat) ditandai \"(sudah kamu punya)\" dan tidak bisa dipilih lagi di slot lain -- percuma, tidak menambah manfaat.", "Spell yang sudah dipilih langsung menampilkan ringkasan efeknya di bawah baris itu; teks penuh + perannya ada di Summary.", "Kalau class-mu bukan spellcaster, halaman ini boleh dilewati."],
-  7: ["Halaman ini contekan untuk mengisi char sheet: Core Stats, Saving Throw, Skill, Spellcasting, dan tabel serangan.", "Tap ⓘ untuk tahu arti dan rincian tiap angka.", "Kartu 🏅 Feats dan Buku Catatan dilipat supaya ringkas — baris abu-abu sudah memberi isinya sekilas, tap judulnya untuk teks lengkap.", "Jangan lupa EXPORT untuk menyimpan karaktermu."]
+  7: ["Halaman ini contekan untuk mengisi char sheet: Core Stats, Saving Throw, Skill, Spellcasting, dan tabel serangan.", "Tap ⓘ untuk tahu arti dan rincian tiap angka.", "Kartu 🏅 Feats dan Buku Catatan dilipat supaya ringkas, baris abu-abu sudah memberi isinya sekilas, tap judulnya untuk teks lengkap.", "Jangan lupa EXPORT untuk menyimpan karaktermu."]
 };

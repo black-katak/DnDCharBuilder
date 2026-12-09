@@ -34,7 +34,7 @@ function renderGrantedSpellsBlock(list) {
   const groups = {};
   list.forEach(s => { const k = `${s.from || ""}||${s.gainedAt}`; (groups[k] = groups[k] || []).push(s); });
   return `<div class="bg-emerald-950/20 border border-emerald-800/50 rounded-lg p-4">
-    <p class="font-bold text-sm text-emerald-400 mb-1">✅ Selalu Siap — didapat otomatis <span class="text-xs font-normal text-zinc-500">(${list.length} spell)</span></p>
+    <p class="font-bold text-sm text-emerald-400 mb-1">✅ Selalu Siap, didapat otomatis <span class="text-xs font-normal text-zinc-500">(${list.length} spell)</span></p>
     <p class="text-xs text-zinc-500 mb-3">Tidak memakai slot pilihan di bawah dan tidak dihitung ke kuota Prepared.</p>
     <div class="space-y-3">
       ${Object.entries(groups).map(([k, arr]) => {
@@ -60,7 +60,7 @@ function renderChosenOptionsHtml(f) {
       if (choice) picks.push(choice);
     }
     if (!picks.length) {
-      return `<p class="text-xs text-amber-400 mt-1">⚠ Belum memilih opsi (${g.choices.map(c => escapeHtml(c.name)).join(" / ")}) — pilih di P4.</p>`;
+      return `<p class="text-xs text-amber-400 mt-1">⚠ Belum memilih opsi (${g.choices.map(c => escapeHtml(c.name)).join(" / ")}), pilih di P4.</p>`;
     }
     return picks.map(c => {
       // Isi optional feature (Eldritch Invocation/Metamagic/Maneuver) tidak ada di file
@@ -85,17 +85,17 @@ function renderSpellSuggestionLine(sugg, spellLevel, casterLabel) {
   const roleChip = r => {
     const meta = SPELL_ROLES[r];
     const names = (sugg.byRole[r] || []).slice(0, 6).join(", ");
-    const tip = `${meta.icon} ${meta.label} — ${meta.desc}\n\nContoh ${what} ${casterLabel} dengan peran ini: ${names}${(sugg.byRole[r] || []).length > 6 ? ", ..." : ""}`;
+    const tip = `${meta.icon} ${meta.label}, ${meta.desc}\n\nContoh ${what} ${casterLabel} dengan peran ini: ${names}${(sugg.byRole[r] || []).length > 6 ? ", ..." : ""}`;
     return `<span class="inline-block text-[11px] bg-zinc-800 border border-amber-700/60 text-amber-300 rounded px-1.5 py-0.5 mr-1 mb-1 cursor-help" title="${escapeHtml(tip)}">${meta.icon} ${escapeHtml(meta.label)}</span>`;
   };
   const allRoles = SPELL_ROLE_ORDER.filter(r => sugg.byRole[r]);
   if (!allRoles.length) return "";
   if (!sugg.missing.length) {
-    return `<p class="text-[11px] text-emerald-400 mb-2 cursor-help" title="${escapeHtml(`Peran yang tersedia di daftar ${what} ${casterLabel}: ${allRoles.map(r => SPELL_ROLES[r].label).join(", ")}.\nKaraktermu sudah punya semuanya, jadi sekarang bebas memilih sesuai selera.`)}">✓ Peran penting sudah terpenuhi — sisa pilihan ${escapeHtml(what)} bebas sesuai selera.</p>`;
+    return `<p class="text-[11px] text-emerald-400 mb-2 cursor-help" title="${escapeHtml(`Peran yang tersedia di daftar ${what} ${casterLabel}: ${allRoles.map(r => SPELL_ROLES[r].label).join(", ")}.\nKaraktermu sudah punya semuanya, jadi sekarang bebas memilih sesuai selera.`)}">✓ Peran penting sudah terpenuhi, sisa pilihan ${escapeHtml(what)} bebas sesuai selera.</p>`;
   }
   const more = sugg.missingMore > 0
     ? ` <span class="text-zinc-500">(+${sugg.missingMore} peran lain menyusul setelah ini terisi)</span>` : "";
-  return `<p class="text-[11px] text-zinc-400 mb-1">💡 Saran untuk <strong>${escapeHtml(casterLabel)}</strong>: karaktermu belum punya spell dengan peran ini (ada di daftar ${escapeHtml(what)}-mu) —${more}</p>
+  return `<p class="text-[11px] text-zinc-400 mb-1">💡 Saran untuk <strong>${escapeHtml(casterLabel)}</strong>: karaktermu belum punya spell dengan peran ini (ada di daftar ${escapeHtml(what)}-mu):${more}</p>
     <p class="mb-2">${sugg.missing.map(roleChip).join("")}</p>`;
 }
 
@@ -152,11 +152,11 @@ function renderSpellcastingBlock() {
   getFeatSpellcastingSources().forEach(src => {
     const abMod = abilityModifier(getFinalScore(src.ability));
     const featLabel = escapeHtml(src.featName);
-    infoHtml += card(`Mod. — ${featLabel}${tipIcon("spellmod")}`, `${formatModifier(abMod)} <span class="text-xs text-zinc-500 font-normal">(${src.ability.toUpperCase()})</span>`)
-      + card(`Save DC — ${featLabel}${tipIcon("savedc")}`, 8 + pb + abMod)
-      + card(`Attack — ${featLabel}${tipIcon("spellatk")}`, formatModifier(pb + abMod))
+    infoHtml += card(`Mod., ${featLabel}${tipIcon("spellmod")}`, `${formatModifier(abMod)} <span class="text-xs text-zinc-500 font-normal">(${src.ability.toUpperCase()})</span>`)
+      + card(`Save DC, ${featLabel}${tipIcon("savedc")}`, 8 + pb + abMod)
+      + card(`Attack, ${featLabel}${tipIcon("spellatk")}`, formatModifier(pb + abMod))
       + `<div class="bg-zinc-900 border border-zinc-700 rounded-lg p-3">
-          <p class="text-[10px] uppercase text-zinc-500">Spell — ${escapeHtml(src.featName)}</p>
+          <p class="text-[10px] uppercase text-zinc-500">Spell, ${escapeHtml(src.featName)}</p>
           <p class="font-semibold text-sm text-amber-400 leading-snug">${escapeHtml(src.spells.join(", "))}</p></div>`;
   });
   infoTargets.forEach(el => { el.innerHTML = infoHtml; });
@@ -188,9 +188,9 @@ function renderSpellsPage() {
   const caster = getCasterInfo();
   if (!caster) {
     const casterSubs = (cls.subclasses || []).filter(n => ((cls.subclassData || {})[n] || {}).casterProgression);
-    const subHint = casterSubs.length ? ` Subclass spellcaster untuk class ini: ${casterSubs.join(", ")} — pilih di P4 (Level 3).` : "";
+    const subHint = casterSubs.length ? ` Subclass spellcaster untuk class ini: ${casterSubs.join(", ")}, pilih di P4 (Level 3).` : "";
     const grantedOnly = getGrantedSpells();
-    sectionsEl.innerHTML = `<p class="text-sm text-zinc-500 italic">${escapeHtml(characterState.class)}${characterState.subclass ? " (" + escapeHtml(characterState.subclass) + ")" : ""} bukan spellcaster — tidak ada slot spell untuk dipilih.${escapeHtml(subHint)}</p>`
+    sectionsEl.innerHTML = `<p class="text-sm text-zinc-500 italic">${escapeHtml(characterState.class)}${characterState.subclass ? " (" + escapeHtml(characterState.subclass) + ")" : ""} bukan spellcaster, tidak ada slot spell untuk dipilih.${escapeHtml(subHint)}</p>`
       + (grantedOnly.length ? renderGrantedSpellsBlock(grantedOnly) : "");
     return;
   }
@@ -217,13 +217,13 @@ function renderSpellsPage() {
     characterState.featureSpells = characterState.featureSpells || {};
     html += `<div class="bg-violet-950/20 border border-violet-800/50 rounded-lg p-4">
       <p class="font-bold text-sm text-violet-300 mb-1">🔮 Spell dari Fitur Class</p>
-      <p class="text-xs text-zinc-500 mb-2">Di luar slot biasa &amp; kuota Prepared — dipakai sesuai aturan fiturnya.</p>
+      <p class="text-xs text-zinc-500 mb-2">Di luar slot biasa &amp; kuota Prepared, dipakai sesuai aturan fiturnya.</p>
       <div class="space-y-2">
       ${featureSpells.map(fs => {
         const cur = characterState.featureSpells[fs.key] || "";
         const takenElsewhere = getOwnedSpellNamesLower(fs.key);
         return `<div class="flex items-center gap-2 text-xs">
-          <span class="w-48 shrink-0 text-zinc-400">${escapeHtml(fs.feature)} <span class="text-zinc-600">(Lv ${fs.gainedAt} · ${spellLevelLabel(fs.spellLevel)})</span></span>
+          <span class="w-48 shrink-0 text-zinc-400">${escapeHtml(fs.feature)} <span class="text-zinc-400">(Lv ${fs.gainedAt} · ${spellLevelLabel(fs.spellLevel)})</span></span>
           <select data-feature-spell="${escapeHtml(fs.key)}" title="${escapeHtml(cur ? formatSpellTooltip(cur) : "Arahkan kursor ke tiap pilihan untuk melihat penjelasan spell-nya")}"
             class="feature-spell-select flex-1 bg-zinc-800 border ${cur ? "border-zinc-600" : "border-amber-600/70"} rounded px-2 py-1.5 text-sm">
             <option value="">-- Pilih ${spellLevelLabel(fs.spellLevel)} --</option>
@@ -350,7 +350,7 @@ function renderSpellList() {
 
   container.innerHTML = unique.map(e => {
     const s = spellsByName[e.name.toLowerCase()];
-    if (!s) return `<div class="text-sm text-zinc-400">${escapeHtml(e.name)} <span class="text-xs text-zinc-600">(detail tidak tersedia)</span></div>`;
+    if (!s) return `<div class="text-sm text-zinc-400">${escapeHtml(e.name)} <span class="text-xs text-zinc-400">(detail tidak tersedia)</span></div>`;
     const chips = getSpellMechanics(s, { abMod, pb, hasAbility: !!ab });
     return `<details class="bg-zinc-800/60 border border-zinc-700 rounded-lg px-3 py-2">
       <summary class="cursor-pointer text-sm">

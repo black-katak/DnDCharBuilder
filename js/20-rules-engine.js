@@ -366,7 +366,7 @@ function featureEffectTip(feature, origin) {
   const key = `${origin || ""}|${feature.level}|${feature.name}`;
   if (featureEffectTipCache[key] !== undefined) return featureEffectTipCache[key];
   const body = flattenEntriesToText(feature.entries).slice(0, 800);
-  const head = `${feature.name} — Level ${feature.level}${origin ? ` (dari subclass ${origin})` : " (fitur class)"}`;
+  const head = `${feature.name}, Level ${feature.level}${origin ? ` (dari subclass ${origin})` : " (fitur class)"}`;
   return (featureEffectTipCache[key] = `${head}\n\n${body || "(Teks fitur ini tidak tersedia di data 5e.tools.)"}`);
 }
 
@@ -413,9 +413,9 @@ function getFeatChoiceSpecs(featName) {
     (entry.choose || []).forEach(ch => {
       const opts = [];
       (ch.from || []).forEach(src => {
-        if (src === "anySkill") opts.push(...allSkills.map(k => ({ v: `skill:${k}`, t: `Skill — ${skillLabel(k)}` })));
-        else if (src === "anyTool") opts.push(...toolItemList.map(n => ({ v: `tool:${n}`, t: `Tool — ${n}` })));
-        else if (src === "anyLanguage") opts.push(...LANGUAGES.map(l => ({ v: `lang:${l}`, t: `Language — ${l}` })));
+        if (src === "anySkill") opts.push(...allSkills.map(k => ({ v: `skill:${k}`, t: `Skill, ${skillLabel(k)}` })));
+        else if (src === "anyTool") opts.push(...toolItemList.map(n => ({ v: `tool:${n}`, t: `Tool, ${n}` })));
+        else if (src === "anyLanguage") opts.push(...LANGUAGES.map(l => ({ v: `lang:${l}`, t: `Language, ${l}` })));
       });
       if (opts.length) pushSlots(ch.count || 1, "Skill / Tool / Language", opts);
     });
@@ -1155,7 +1155,7 @@ function getAttackRows() {
    SUMMARY & SPELLS
    ========================================================================== */
 /* ==========================================================================
-   P6 · SPELLS — meniru model AideDD: blok per level spell, jumlah baris
+   P6 · SPELLS, meniru model AideDD: blok per level spell, jumlah baris
    dihitung dari progresi class, plus tombol +/- untuk baris tambahan.
    ========================================================================== */
 
@@ -1822,7 +1822,7 @@ function collectAutoGrants() {
     if (chosenOpts.length) g.push(["Opsi fitur yang dipilih", chosenOpts.map(f => `${f.chosenFrom}: ${f.name}`).join(", ")]);
     const extraCantrips = getExtraCantripCount();
     if (extraCantrips) g.push(["Cantrip ekstra dari opsi fitur", `+${extraCantrips} (sudah ditambahkan ke slot cantrip P6)`]);
-    if (g.length) out.push({ sumber: `Class — ${characterState.class}`, items: g });
+    if (g.length) out.push({ sumber: `Class, ${characterState.class}`, items: g });
   }
 
   if (race) {
@@ -1859,7 +1859,7 @@ function collectAutoGrants() {
       }).join(", ")]);
     }
     if (race.variants.length && !characterState.choices.speciesVariant) g.push([`⚠ ${race.variantLabel}`, "belum dipilih -- lihat P1."]);
-    if (g.length) out.push({ sumber: `Species — ${characterState.race}`, items: g });
+    if (g.length) out.push({ sumber: `Species, ${characterState.race}`, items: g });
   }
 
   // Subclass: spell yang selalu siap + fitur bawaan
@@ -1873,7 +1873,7 @@ function collectAutoGrants() {
     }
     const feats = (sub.features || []).filter(f => f.level <= characterState.level);
     if (feats.length) g.push(["Fitur Subclass", feats.map(f => `${f.name} (Lv ${f.level})`).join(", ")]);
-    if (g.length) out.push({ sumber: `Subclass — ${subName}`, items: g });
+    if (g.length) out.push({ sumber: `Subclass, ${subName}`, items: g });
   }
 
   // Proficiency EKSTRA yang datang dari teks fitur class/subclass (bukan dari field
@@ -1897,7 +1897,7 @@ function collectAutoGrants() {
     if (bg.skills.length) g.push(["Skill (otomatis)", bg.skills.map(label).join(", ")]);
     if (findFeatName(bg.featKey)) g.push(["Feat Background (otomatis)", findFeatName(bg.featKey)]);
     if (bg.abilityBonus && bg.abilityBonus.note) g.push(["Bonus Ability", bg.abilityBonus.note]);
-    if (g.length) out.push({ sumber: `Background — ${characterState.background}`, items: g });
+    if (g.length) out.push({ sumber: `Background, ${characterState.background}`, items: g });
   }
 
   // Feat yang sudah dipilih/diberikan -> efeknya otomatis berlaku
