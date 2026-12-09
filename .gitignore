@@ -1,3 +1,8 @@
 5etools-v2.35.1/
 5etools-v2.35.1.zip
 stitch_d_d_5e_character_builder_ui.zip
+stitch_dnd_char_builder.zip
+
+# Data buku dari sumber pribadi: jangan pernah di-commit atau di-push
+data/private/
+src/data/
